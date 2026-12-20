@@ -11,7 +11,7 @@ Aplikasi telah diperbarui dengan spesifikasi teknis dan standar estetika institu
 * **Jelajah 36 Modul Lengkap:** Menu baru **"Jelajah 36 Modul Kurikulum"** menampilkan ke-36 modul secara lengkap dengan filter bagian (Bagian 1, 2, 3) dan *quick jump dropdown* untuk melompat langsung ke nomor modul yang diinginkan.
 * **Interaktivitas Penuh dengan Data Dummy:** Seluruh tombol (+ Tambah Guru, Hapus Guru, Ekuivalensi Beban, Hitung Jam, Validasi 24-40 JP, Reset Sampel, Backup JSON) berfungsi secara *real-time*.
 * **Kepatuhan Anti-Slop (`.agents/rules`):** Tanpa gradien ungu norak, tanpa emoji di menu, ikon vektor SVG standar (*stroke 1.75*), dan 100% mematuhi aturan *Zero Em-Dash* (Rule 9.G).
-* **100% Offline Ready:** Semua file skrip ada di folder `assets/`, tidak perlu koneksi internet saat presentasi ke klien.
+* **Sebagian Offline:** Pustaka docx dan FileSaver ada di `public/assets/`, tetapi Tailwind dan font masih dimuat dari CDN sehingga presentasi tetap butuh internet.
 
 ---
 
@@ -26,7 +26,7 @@ Pilih salah satu cara berikut:
    Server lokal akan otomatis berjalan di `http://localhost:3000`.
 
 2. **Klik Ganda Langsung (Windows):**
-   Buka file [run-demo.bat](file:///d:/1.+MIZTERGOOD/04+-+Keuangan+dan+Bisnis/JASA/19.+ALI/WAKAKUR/run-demo.bat) atau langsung buka [index.html](file:///d:/1.+MIZTERGOOD/04+-+Keuangan+dan+Bisnis/JASA/19.+ALI/WAKAKUR/index.html) di peramban Chrome atau Edge.
+   Buka `public/index.html` di peramban Chrome atau Edge, atau jalankan server lokal di atas.
 
 3. **Via Python:**
    ```powershell

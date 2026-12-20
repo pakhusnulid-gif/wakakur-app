@@ -1,16 +1,15 @@
 {
   "name": "wakakur",
-  "version": "1.0.0",
-  "main": "index.js",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Wakakur App: lapisan koordinasi Waka Kurikulum SMP (prototipe menuju SaaS multi-sekolah)",
   "scripts": {
-    "dev": "serve . -l 3000",
-    "build": "echo 'Build complete'",
-    "start": "serve . -l 3000"
+    "dev": "serve public -l 3000",
+    "start": "serve public -l 3000"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
-  "description": "",
+  "license": "UNLICENSED",
   "dependencies": {
     "docx": "^9.15.0",
     "file-saver": "^2.0.5"
