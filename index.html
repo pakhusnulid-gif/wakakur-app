@@ -1,0 +1,2893 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WAKAKUR-GEN | Sistem Otomatisasi Administrasi Waka Kurikulum</title>
+  
+  <!-- High-Speed CDNs (CSP Compliant, Zero Eval) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@9.15.0/dist/index.iife.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+
+  <!-- Local Offline Fallbacks if CDN blocked or offline -->
+  <script>
+    if (!window.docx) document.write('<script src="assets/docx.iife.js"><\/script>');
+    if (!window.saveAs) document.write('<script src="assets/FileSaver.min.js"><\/script>');
+  </script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+    
+    :root {
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      color: #0f172a;
+      background-color: #f8fafc;
+    }
+
+    /* Print Stylesheet for Official Document Standards */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-area, #print-area * {
+        visibility: visible;
+      }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        margin: 0;
+        padding: 25mm 20mm 20mm 25mm; /* Standar 4-3-3-3 cm */
+        font-family: 'Times New Roman', Times, serif;
+        font-size: 11pt;
+        line-height: 1.45;
+        color: #000000;
+        background: #ffffff;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .page-break {
+        page-break-before: always;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+      }
+      th, td {
+        border: 1px solid #1e293b;
+        padding: 6px 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f1f5f9 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+
+    /* Precision Focus Rings */
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      box-shadow: 0 0 0 2px #2563eb;
+    }
+
+    /* Prevent SVG from overflowing under any circumstances */
+    svg {
+      width: 1rem;
+      height: 1rem;
+      max-width: 100%;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+
+    /* Responsive helpers: wide tables scroll horizontally inside their card */
+    .overflow-x-auto { -webkit-overflow-scrolling: touch; }
+    .overflow-x-auto > table { min-width: 720px; }
+    #tab-guru .overflow-x-auto > table { min-width: 980px; }
+    #tab-preview > div.bg-white { overflow-x: auto; }
+    #tab-preview table { min-width: 640px; }
+    @media (max-width: 639px) {
+      #tab-preview > div.bg-white { padding: 1rem; }
+      select, input, textarea { font-size: 16px; }
+    }
+
+    /* Custom Independent Scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    .main-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .main-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .main-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .main-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Ticker animation for Kiosk */
+    @keyframes ticker {
+      0% { transform: translate3d(100%, 0, 0); }
+      100% { transform: translate3d(-100%, 0, 0); }
+    }
+    .marquee-text {
+      display: inline-block;
+      white-space: nowrap;
+      animation: ticker 25s linear infinite;
+    }
+  </style>
+</head>
+<body class="antialiased h-screen overflow-hidden">
+
+  <div class="flex h-[100dvh] w-full overflow-hidden bg-slate-50">
+    
+    <!-- ========================================================================= -->
+    <!-- SIDEBAR NAVIGATION (INDEPENDENTLY SCROLLABLE) -->
+    <!-- ========================================================================= -->
+    <div id="sidebar-overlay" onclick="closeSidebar()" class="fixed inset-0 z-30 bg-slate-900/60 hidden lg:hidden no-print"></div>
+
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-72 max-w-[85vw] h-[100dvh] -translate-x-full transition-transform duration-200 lg:static lg:translate-x-0 lg:z-auto lg:h-screen flex flex-col bg-slate-900 text-slate-300 border-r border-slate-800 shrink-0 select-none no-print">
+      
+      <!-- Brand & Application Info (Fixed Top) -->
+      <div class="p-4 border-b border-slate-800 shrink-0 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-sm shadow-sm">
+            W
+          </div>
+          <div>
+            <div class="text-sm font-bold text-white tracking-tight">WAKAKUR-GEN</div>
+            <div class="text-[10px] text-slate-400 font-medium">Sistem Operasional Kurikulum</div>
+          </div>
+        </div>
+        <span class="text-[10px] bg-slate-800 text-blue-400 border border-slate-700 px-1.5 py-0.5 rounded font-mono font-semibold">v2.0</span>
+      </div>
+
+      <!-- Active School Status Banner (Fixed) -->
+      <div class="px-4 py-2.5 bg-slate-800/60 border-b border-slate-800 shrink-0 text-xs">
+        <div class="text-[9px] uppercase font-bold text-slate-400 tracking-wider">Satuan Pendidikan</div>
+        <div id="sb-sekolah-nama" class="font-semibold text-slate-100 truncate mt-0.5">SMP Nusantara</div>
+        <div id="sb-sekolah-sub" class="text-[10px] text-slate-400">TP 2026/2027 (Fase D) • Sem 1</div>
+      </div>
+
+      <!-- Sidebar Menu Items (INDEPENDENT SCROLL CONTAINER) -->
+      <nav class="flex-1 overflow-y-auto custom-scroll px-3 py-4 space-y-5 text-xs">
+        
+        <!-- Group: Ringkasan & Live Monitor -->
+        <div>
+          <div class="px-3 mb-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+            Ringkasan & Live
+          </div>
+          <button onclick="setTab('dashboard')" id="nav-dashboard"
+            class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition text-left bg-blue-600 text-white font-semibold">
+            <div class="flex items-center space-x-2.5">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+              <span>Dashboard & Status</span>
+            </div>
+            <span class="text-[9px] px-1.5 py-0.5 bg-blue-500/30 text-blue-200 rounded font-semibold">Overview</span>
+          </button>
+
+          <button onclick="openKioskModal()" id="nav-kiosk-btn"
+            class="w-full flex items-center justify-between px-3 py-2 mt-1 rounded-lg font-medium transition text-left text-amber-300 bg-amber-500/10 border border-amber-500/20 hover:bg-amber-500/20">
+            <div class="flex items-center space-x-2.5">
+              <svg class="text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>
+              <span>Layar TV Kiosk KBM</span>
+            </div>
+            <span class="text-[9px] px-1.5 py-0.5 bg-amber-500/30 text-amber-200 rounded font-bold animate-pulse">LIVE</span>
+          </button>
+        </div>
+
+        <!-- Group: Konfigurasi Master Data (SSOT) -->
+        <div class="space-y-1">
+          <div class="px-3 mb-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+            Konfigurasi Data (SSOT)
+          </div>
+
+          <button onclick="setTab('sekolah')" id="nav-sekolah"
+            class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 21h18M3 7v14M21 7v14M6 7V3h12v4M9 11h2M13 11h2M9 15h2M13 15h2"/></svg>
+            <span>1. Profil Sekolah & Semester</span>
+          </button>
+
+          <button onclick="setTab('rombel')" id="nav-rombel"
+            class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+            <div class="flex items-center space-x-2.5">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+              <span>2. Rombel & Wali Kelas</span>
+            </div>
+            <span id="sb-rombel-badge" class="text-[9px] px-1.5 py-0.2 rounded font-bold bg-blue-950 text-blue-400 border border-blue-800">
+              +2 JP Auto
+            </span>
+          </button>
+
+          <button onclick="setTab('guru')" id="nav-guru"
+            class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+            <div class="flex items-center space-x-2.5">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+              <span>3. Guru & Beban (24-40 JP)</span>
+            </div>
+            <span id="sb-guru-badge" class="text-[9px] px-1.5 py-0.2 rounded font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
+              Valid
+            </span>
+          </button>
+
+          <button onclick="setTab('kurikulum')" id="nav-kurikulum"
+            class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 19.5A2.5 2.5 0 016.5 17H20M4 4.5A2.5 2.5 0 016.5 2H20v20H6.5A2.5 2.5 0 014 19.5z"/></svg>
+            <span>4. Struktur Kurikulum & KKTP</span>
+          </button>
+
+          <button onclick="setTab('kaldik')" id="nav-kaldik"
+            class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            <span>5. Kalender & Minggu Efektif</span>
+          </button>
+        </div>
+
+        <!-- Group: Operasional & Monitoring (Adaptasi SIAKAD) -->
+        <div class="space-y-1">
+          <div class="px-3 mb-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+            Operasional & Monitoring
+          </div>
+
+          <button onclick="setTab('jadwal')" id="nav-jadwal"
+            class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+            <div class="flex items-center space-x-2.5">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="4" x2="9" y2="22"/></svg>
+              <span>6. Jadwal & Cek Bentrok</span>
+            </div>
+            <span id="sb-jadwal-badge" class="text-[9px] px-1.5 py-0.2 rounded font-bold bg-emerald-950 text-emerald-400 border border-emerald-800">
+              0 Konflik
+            </span>
+          </button>
+
+          <button onclick="setTab('monitoring')" id="nav-monitoring"
+            class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            <span>7. Monitoring KBM & Ceklis</span>
+          </button>
+
+          <button onclick="setTab('supervisi')" id="nav-supervisi"
+            class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            <span>8. Supervisi Akademik</span>
+          </button>
+        </div>
+
+        <!-- Group: 36 Modul Explorer & Hasil -->
+        <div class="space-y-1">
+          <div class="px-3 mb-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+            Naskah & 36 Modul Lengkap
+          </div>
+
+          <button onclick="setTab('modul36')" id="nav-modul36"
+            class="nav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+            <div class="flex items-center space-x-2.5">
+              <svg class="text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+              <span>Jelajah 36 Modul Kurikulum</span>
+            </div>
+            <span class="text-[9px] px-1.5 py-0.2 bg-amber-500/20 text-amber-300 border border-amber-600/50 rounded font-bold">Lengkap</span>
+          </button>
+
+          <button onclick="setTab('preview')" id="nav-preview"
+            class="nav-btn w-full flex items-center space-x-2.5 px-3 py-2 rounded-lg font-medium transition text-left text-slate-300 hover:bg-slate-800 hover:text-white">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>
+            <span>Pratinjau Naskah Cetak</span>
+          </button>
+
+          <button onclick="setTab('export')" id="nav-export"
+            class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg font-medium transition text-left mt-2 bg-slate-800 text-emerald-400 hover:bg-slate-750 hover:text-emerald-300">
+            <div class="flex items-center space-x-2.5">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+              <span>Export Word, PDF & Excel</span>
+            </div>
+            <span class="text-[9px] font-bold bg-emerald-950 text-emerald-300 px-1 py-0.5 rounded border border-emerald-800">Siap</span>
+          </button>
+        </div>
+
+      </nav>
+
+      <!-- Sidebar Footer (Fixed Bottom) -->
+      <div class="p-3 border-t border-slate-800 shrink-0 text-[11px] text-slate-400 flex items-center justify-between">
+        <button onclick="resetData()" class="hover:text-slate-200 transition">
+          Muat Sampel
+        </button>
+        <button onclick="downloadJsonBackup()" class="hover:text-slate-200 transition">
+          Cadangkan JSON
+        </button>
+      </div>
+
+    </aside>
+
+    <!-- ========================================================================= -->
+    <!-- MAIN CONTENT VIEWPORT (INDEPENDENTLY SCROLLABLE) -->
+    <!-- ========================================================================= -->
+    <div class="flex-1 h-[100dvh] flex flex-col overflow-hidden min-w-0 bg-slate-50">
+      
+      <!-- Top Fixed Header Bar -->
+      <header class="h-14 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between gap-2 shrink-0 z-20 no-print">
+        <div class="flex items-center gap-2 min-w-0">
+          <button onclick="openSidebar()" aria-label="Buka menu" class="lg:hidden p-2 -ml-1 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 shrink-0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <span class="hidden md:inline text-xs font-semibold text-slate-500 uppercase tracking-wider">Workspace Waka</span>
+          <span class="hidden md:inline text-slate-300">/</span>
+          <span id="header-tab-title" class="text-sm font-bold text-slate-800 truncate">Dashboard & Ringkasan Status</span>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="openKioskModal()" aria-label="Layar Kiosk" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 border border-amber-300 rounded-lg text-xs font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 transition active:scale-[0.98]">
+            <svg class="text-amber-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2" ry="2"/><polyline points="17 2 12 7 7 2"/></svg>
+            <span class="hidden sm:inline">Layar TV Kiosk</span>
+          </button>
+
+          <button onclick="window.print()" aria-label="Cetak PDF" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 transition active:scale-[0.98]">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span class="hidden sm:inline">Cetak PDF</span>
+          </button>
+
+          <button onclick="exportDocx()" id="btn-export-docx" aria-label="Download DOCX" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition shadow-sm active:scale-[0.98]">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+            <span id="btn-export-text" class="hidden sm:inline">Download .DOCX</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Main View Area (INDEPENDENT SCROLL) -->
+      <main class="flex-1 overflow-y-auto main-scroll p-4 sm:p-6 lg:p-8 max-w-6xl w-full mx-auto space-y-6 no-print">
+
+        <!-- ========================================================================= -->
+        <!-- TAB 1: DASHBOARD & STATUS -->
+        <!-- ========================================================================= -->
+        <section id="tab-dashboard" class="tab-pane space-y-6">
+          
+          <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-2 mb-2">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                    Tahun Pelajaran <span id="dash-tp-pill" class="ml-1">2026/2027</span>
+                  </span>
+                  <span id="dash-semester-pill" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                    Semester 1 (Ganjil)
+                  </span>
+                </div>
+                <h1 class="text-xl font-bold text-slate-900 tracking-tight">
+                  Status Perangkat Kerja Wakil Kepala Sekolah Bidang Kurikulum
+                </h1>
+                <p class="text-xs text-slate-500 mt-1 max-w-2xl leading-relaxed">
+                  Sistem telah mengonsolidasikan seluruh 36 modul administrasi terstruktur sesuai format Kurikulum Merdeka dan pendekatan Deep Learning, kini terintegrasi dengan penjadwalan & operasional harian.
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button onclick="setTab('modul36')" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg transition shadow-sm flex items-center space-x-1.5">
+                  <span>Lihat 36 Modul Lengkap →</span>
+                </button>
+                <button onclick="exportDocx()" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition shadow-sm">
+                  Ekspor Word (.DOCX)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Precise Metrics Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+              <div class="text-[11px] font-medium text-slate-500">Kelengkapan Naskah</div>
+              <div class="mt-2 flex items-baseline justify-between">
+                <span class="text-2xl font-bold text-slate-900">36 / 36</span>
+                <span class="text-[11px] font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">100% Siap</span>
+              </div>
+              <p class="mt-1 text-[11px] text-slate-400">Seluruh modul tersinkronisasi</p>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+              <div class="text-[11px] font-medium text-slate-500">Kesesuaian Beban (≥ 24 JP)</div>
+              <div class="mt-2 flex items-baseline justify-between">
+                <span id="dash-sertif-count" class="text-2xl font-bold text-emerald-700">11 / 11</span>
+                <span id="dash-sertif-badge" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Semua Tuntas</span>
+              </div>
+              <p class="mt-1 text-[11px] text-slate-400">Syarat sertifikasi guru</p>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+              <div class="text-[11px] font-medium text-slate-500">Rombel & Wali Kelas</div>
+              <div class="mt-2 flex items-baseline justify-between">
+                <span id="dash-rombel-count" class="text-2xl font-bold text-blue-700">6 Rombel</span>
+                <span id="dash-wali-badge" class="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">Terasosiasi +2 JP</span>
+              </div>
+              <p class="mt-1 text-[11px] text-slate-400">Total 191 Peserta Didik</p>
+            </div>
+
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+              <div class="text-[11px] font-medium text-slate-500">Jadwal & Deteksi Bentrok</div>
+              <div class="mt-2 flex items-baseline justify-between">
+                <span id="dash-conflict-count" class="text-2xl font-bold text-emerald-700">0 Bentrok</span>
+                <span id="dash-conflict-badge" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Jadwal Valid</span>
+              </div>
+              <p class="mt-1 text-[11px] text-slate-400">39 JP/minggu terdistribusi</p>
+            </div>
+
+          </div>
+
+          <!-- Live Today Widget (Adaptasi Layar SIAKAD) -->
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div class="flex items-center space-x-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></span>
+                <h2 class="text-xs font-bold text-slate-900 uppercase tracking-wider">Pemantauan KBM Hari Ini (Senin)</h2>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] text-slate-500">Jam KBM Aktif: <strong>Jam Ke-2 (08:20 - 09:00 WIB)</strong></span>
+                <button onclick="setTab('monitoring')" class="text-blue-600 hover:text-blue-800 text-xs font-semibold ml-2">Buka Jurnal KBM →</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between">
+                <div>
+                  <div class="text-slate-500 text-[10px]">Kelas VII-A</div>
+                  <div class="font-bold text-slate-800 mt-0.5">Bahasa Indonesia</div>
+                  <div class="text-[11px] text-slate-600">Eko Puji, S.Pd.</div>
+                </div>
+                <span class="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">Hadir di Kelas</span>
+              </div>
+
+              <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between">
+                <div>
+                  <div class="text-slate-500 text-[10px]">Kelas VII-B</div>
+                  <div class="font-bold text-slate-800 mt-0.5">IPA (Deep Learning)</div>
+                  <div class="text-[11px] text-slate-600">Dewi Lestari, S.Si.</div>
+                </div>
+                <span class="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">Hadir di Kelas</span>
+              </div>
+
+              <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 flex items-center justify-between">
+                <div>
+                  <div class="text-slate-500 text-[10px]">Kelas VIII-A</div>
+                  <div class="font-bold text-slate-800 mt-0.5">Matematika</div>
+                  <div class="text-[11px] text-slate-600">Budi Santoso, M.Pd.</div>
+                </div>
+                <span class="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded">Hadir di Kelas</span>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 2: PROFIL SEKOLAH & PEJABAT -->
+        <!-- ========================================================================= -->
+        <section id="tab-sekolah" class="tab-pane hidden bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
+          <div class="border-b border-slate-200 pb-4">
+            <h2 class="text-base font-bold text-slate-900">1. Profil Satuan Pendidikan, Pejabat & Konfigurasi Semester</h2>
+            <p class="text-xs text-slate-500 mt-1">Data master ini diterapkan pada cover naskah, kop surat, seluruh tabel resmi, dan lembar penetapan.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="space-y-4">
+              <div class="text-xs font-bold text-slate-900 uppercase tracking-wider text-slate-500">Satuan Pendidikan & Semester</div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Satuan Pendidikan</label>
+                <input id="input-sekolah-nama" type="text" oninput="syncSchoolProfile()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Jenjang</label>
+                  <select id="input-sekolah-jenjang" onchange="syncSchoolProfile()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+                    <option value="SD">SD</option>
+                    <option value="SMP" selected>SMP</option>
+                    <option value="SMA">SMA</option>
+                    <option value="SMK">SMK</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Semester Aktif</label>
+                  <select id="input-sekolah-semester" onchange="syncSchoolProfile()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+                    <option value="1" selected>Semester I (Ganjil)</option>
+                    <option value="2">Semester II (Genap)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Tahun Pelajaran</label>
+                  <input id="input-sekolah-tp" type="text" oninput="syncSchoolProfile()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">NPSN</label>
+                  <input id="input-sekolah-npsn" type="text" oninput="syncSchoolProfile()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Fase Kurikulum</label>
+                  <input id="input-sekolah-fase" type="text" oninput="syncSchoolProfile()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Durasi per JP (Menit)</label>
+                  <input id="input-sekolah-durasi" type="number" value="40" oninput="syncSchoolProfile()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Pendekatan Kurikulum</label>
+                <input id="input-sekolah-pendekatan" type="text" oninput="syncSchoolProfile()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+              </div>
+            </div>
+
+            <div class="space-y-4">
+              <div class="text-xs font-bold text-slate-900 uppercase tracking-wider text-slate-500">Pejabat & Titimangsa</div>
+
+              <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+                <div class="text-xs font-semibold text-slate-800">Kepala Sekolah</div>
+                <input id="input-pejabat-ks-nama" type="text" oninput="syncSchoolProfile()" placeholder="Nama Lengkap & Gelar" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white">
+                <input id="input-pejabat-ks-nip" type="text" oninput="syncSchoolProfile()" placeholder="NIP / NUPTK" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white">
+              </div>
+
+              <div class="p-3 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+                <div class="text-xs font-semibold text-slate-800">Wakil Kepala Sekolah Bidang Kurikulum</div>
+                <input id="input-pejabat-waka-nama" type="text" oninput="syncSchoolProfile()" placeholder="Nama Lengkap & Gelar" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white">
+                <input id="input-pejabat-waka-nip" type="text" oninput="syncSchoolProfile()" placeholder="NIP / NUPTK" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white">
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Kota Penetapan</label>
+                  <input id="input-pejabat-kota" type="text" oninput="syncSchoolProfile()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Dokumen</label>
+                  <input id="input-pejabat-tanggal" type="text" oninput="syncSchoolProfile()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end pt-4 border-t border-slate-200">
+            <button onclick="setTab('rombel')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition">
+              Lanjut ke Manajemen Rombel & Wali Kelas →
+            </button>
+          </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 3: MANAJEMEN ROMBEL & WALI KELAS (ADAPTASI SIAKAD) -->
+        <!-- ========================================================================= -->
+        <section id="tab-rombel" class="tab-pane hidden bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-slate-900">2. Rombongan Belajar (Rombel), Jurusan & Wali Kelas</h2>
+                <span class="text-[10px] bg-blue-50 text-blue-700 font-bold px-2 py-0.5 rounded border border-blue-200">Adaptasi SIAKAD</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">Menetapkan guru sebagai Wali Kelas otomatis menambahkan beban tugas ekuivalensi +2 JP pada tabel guru.</p>
+            </div>
+            <button onclick="addRombelRow()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition inline-flex items-center space-x-1 shrink-0">
+              <span>+ Tambah Rombel</span>
+            </button>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                <tr>
+                  <th class="p-2.5 w-8 text-center">No</th>
+                  <th class="p-2.5 w-24">Nama Rombel</th>
+                  <th class="p-2.5 w-20 text-center">Tingkat</th>
+                  <th class="p-2.5">Program / Peminatan</th>
+                  <th class="p-2.5">Wali Kelas (+2 JP Auto)</th>
+                  <th class="p-2.5 w-16 text-center">Jml L</th>
+                  <th class="p-2.5 w-16 text-center">Jml P</th>
+                  <th class="p-2.5 w-20 text-center">Total Siswa</th>
+                  <th class="p-2.5 w-10 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="rombel-table-body" class="divide-y divide-slate-100 text-slate-700">
+                <!-- Dynamically populated via renderRombel() -->
+              </tbody>
+              <tfoot class="bg-slate-50 font-bold text-slate-900 border-t border-slate-200 text-[11px]">
+                <tr>
+                  <td colspan="5" class="p-2.5 text-right">TOTAL KESELURUHAN PESERTA DIDIK:</td>
+                  <td id="tot-siswa-l" class="p-2.5 text-center text-blue-700">94</td>
+                  <td id="tot-siswa-p" class="p-2.5 text-center text-pink-700">97</td>
+                  <td id="tot-siswa-all" class="p-2.5 text-center text-slate-900">191 Siswa</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <div class="flex justify-between pt-4 border-t border-slate-200">
+            <button onclick="setTab('sekolah')" class="px-3.5 py-2 border border-slate-300 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-50 transition">
+              ← Kembali
+            </button>
+            <button onclick="setTab('guru')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition">
+              Lanjut ke Master Guru →
+            </button>
+          </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 4: DATA GURU & BEBAN MENGAJAR -->
+        <!-- ========================================================================= -->
+        <section id="tab-guru" class="tab-pane hidden bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">3. Master Guru & Validasi Beban Mengajar (24-40 JP)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Kalkulasi otomatis beban tatap muka dan ekuivalensi tugas tambahan sesuai regulasi sertifikasi guru.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="exportTeacherExcel()" class="px-3 py-1.5 border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium rounded-lg transition">
+                Ekspor Excel
+              </button>
+              <button onclick="addTeacherRow()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition inline-flex items-center space-x-1 shrink-0">
+                <span>+ Tambah Guru</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                <tr>
+                  <th class="p-2.5 w-8 text-center">No</th>
+                  <th class="p-2.5">Nama Guru & NIP</th>
+                  <th class="p-2.5">Mata Pelajaran</th>
+                  <th class="p-2.5 w-16 text-center">VII</th>
+                  <th class="p-2.5 w-16 text-center">VIII</th>
+                  <th class="p-2.5 w-16 text-center">IX</th>
+                  <th class="p-2.5">Tugas Tambahan</th>
+                  <th class="p-2.5 w-20 text-center">Total JP</th>
+                  <th class="p-2.5 w-24 text-center">Validasi</th>
+                  <th class="p-2.5 w-10 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="guru-table-body" class="divide-y divide-slate-100 text-slate-700">
+                <!-- Dynamically populated via renderTeachers() -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="flex justify-between pt-4 border-t border-slate-200">
+            <button onclick="setTab('rombel')" class="px-3.5 py-2 border border-slate-300 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-50 transition">
+              ← Kembali
+            </button>
+            <button onclick="setTab('kurikulum')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition">
+              Lanjut ke Struktur Kurikulum →
+            </button>
+          </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 5: STRUKTUR KURIKULUM & KKTP -->
+        <!-- ========================================================================= -->
+        <section id="tab-kurikulum" class="tab-pane hidden bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
+          <div class="border-b border-slate-200 pb-4">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold text-slate-900">4. Struktur Kurikulum, Standar KKTP & Capaian Pembelajaran</h2>
+              <span class="text-[10px] bg-blue-50 text-blue-700 font-bold px-2 py-0.5 rounded border border-blue-200">KKTP & CP</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Mengatur pembagian beban Intrakurikuler, Kokurikuler (P5), batas KKTP, dan ringkasan CP untuk naskah rapor & KOSP.</p>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                <tr>
+                  <th class="p-2.5 w-8 text-center">No</th>
+                  <th class="p-2.5 w-20 text-center">Kode</th>
+                  <th class="p-2.5">Mata Pelajaran</th>
+                  <th class="p-2.5 w-28 text-center">Intra (JP)</th>
+                  <th class="p-2.5 w-28 text-center">Koku P5 (JP)</th>
+                  <th class="p-2.5 w-28 text-center">Total JP</th>
+                  <th class="p-2.5 w-20 text-center">KKTP</th>
+                  <th class="p-2.5">Ringkasan Capaian Pembelajaran (CP)</th>
+                </tr>
+              </thead>
+              <tbody id="kurikulum-table-body" class="divide-y divide-slate-100">
+                <!-- Dynamically rendered via renderKurikulum() -->
+              </tbody>
+              <tfoot class="bg-slate-50 font-bold text-slate-900 border-t border-slate-200">
+                <tr>
+                  <td colspan="3" class="p-2.5 text-right">TOTAL ALOKASI JP MINGGUAN:</td>
+                  <td id="tot-intra" class="p-2.5 text-center text-blue-700">31 JP</td>
+                  <td id="tot-koku" class="p-2.5 text-center text-amber-700">8 JP</td>
+                  <td id="tot-semua" class="p-2.5 text-center text-slate-900 text-sm">39 JP</td>
+                  <td colspan="2"></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <div class="flex justify-between pt-4 border-t border-slate-200">
+            <button onclick="setTab('guru')" class="px-3.5 py-2 border border-slate-300 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-50 transition">
+              ← Kembali
+            </button>
+            <button onclick="setTab('kaldik')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition">
+              Lanjut ke Kalender Pendidikan →
+            </button>
+          </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 6: KALDIK & MINGGU EFEKTIF -->
+        <!-- ========================================================================= -->
+        <section id="tab-kaldik" class="tab-pane hidden bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
+          <div class="border-b border-slate-200 pb-4">
+            <h2 class="text-base font-bold text-slate-900">5. Analisis Kalender Pendidikan & Jam Efektif</h2>
+            <p class="text-xs text-slate-500 mt-1">Perhitungan otomatis Minggu Efektif Pembelajaran (MEP) dan jam pembelajaran tatap muka.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="border border-slate-200 rounded-lg p-4 space-y-3 bg-slate-50/50">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-xs text-slate-900 uppercase tracking-wide">Semester I (Juli - Desember)</span>
+                <span class="text-[11px] font-semibold text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded">26 Minggu</span>
+              </div>
+              
+              <div class="space-y-1.5 text-xs text-slate-600">
+                <div class="flex justify-between bg-white p-2 rounded border border-slate-200">
+                  <span>MPLS & Transisi Akademik</span><span class="font-semibold text-slate-900">1 Minggu</span>
+                </div>
+                <div class="flex justify-between bg-white p-2 rounded border border-slate-200">
+                  <span>Asesmen Sumatif Tengah Semester (STS 1)</span><span class="font-semibold text-slate-900">1 Minggu</span>
+                </div>
+                <div class="flex justify-between bg-white p-2 rounded border border-slate-200">
+                  <span>Asesmen Sumatif Akhir Semester (SAS 1)</span><span class="font-semibold text-slate-900">1 Minggu</span>
+                </div>
+                <div class="flex justify-between bg-white p-2 rounded border border-slate-200">
+                  <span>Pengolahan & Rapor Semester I</span><span class="font-semibold text-slate-900">1 Minggu</span>
+                </div>
+                <div class="flex justify-between bg-white p-2 rounded border border-slate-200">
+                  <span>Libur Semester I</span><span class="font-semibold text-slate-900">2 Minggu</span>
+                </div>
+              </div>
+
+              <div class="bg-slate-900 text-white p-3.5 rounded-lg space-y-0.5">
+                <div class="text-[10px] text-slate-400 uppercase font-semibold">Hasil Kalkulasi Semester I</div>
+                <div class="text-lg font-bold">20 Minggu Efektif</div>
+                <div class="text-[11px] text-slate-300">20 Minggu × 39 JP = <strong>780 JP Tatap Muka</strong></div>
+              </div>
+            </div>
+
+            <div class="border border-slate-200 rounded-lg p-4 space-y-3 bg-slate-50/50">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-xs text-slate-900 uppercase tracking-wide">Semester II (Januari - Juni)</span>
+                <span class="text-[11px] font-semibold text-slate-600 bg-white border border-slate-200 px-2 py-0.5 rounded">26 Minggu</span>
+              </div>
+              
+              <div class="space-y-1.5 text-xs text-slate-600">
+                <div class="flex justify-between bg-white p-2 rounded border border-slate-200">
+                  <span>Asesmen Sumatif Tengah Semester (STS 2)</span><span class="font-semibold text-slate-900">1 Minggu</span>
+                </div>
+                <div class="flex justify-between bg-white p-2 rounded border border-slate-200">
+                  <span>Asesmen Kelulusan Kls IX / SAT</span><span class="font-semibold text-slate-900">2 Minggu</span>
+                </div>
+                <div class="flex justify-between bg-white p-2 rounded border border-slate-200">
+                  <span>Libur Awal Ramadhan & Idul Fitri</span><span class="font-semibold text-slate-900">2 Minggu</span>
+                </div>
+                <div class="flex justify-between bg-white p-2 rounded border border-slate-200">
+                  <span>Pengolahan & Penyerahan Rapor</span><span class="font-semibold text-slate-900">1 Minggu</span>
+                </div>
+                <div class="flex justify-between bg-white p-2 rounded border border-slate-200">
+                  <span>Libur Akhir Tahun Pelajaran</span><span class="font-semibold text-slate-900">3 Minggu</span>
+                </div>
+              </div>
+
+              <div class="bg-slate-900 text-white p-3.5 rounded-lg space-y-0.5">
+                <div class="text-[10px] text-slate-400 uppercase font-semibold">Hasil Kalkulasi Semester II</div>
+                <div class="text-lg font-bold">17 Minggu Efektif</div>
+                <div class="text-[11px] text-slate-300">17 Minggu × 39 JP = <strong>663 JP Tatap Muka</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-between pt-4 border-t border-slate-200">
+            <button onclick="setTab('kurikulum')" class="px-3.5 py-2 border border-slate-300 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-50 transition">
+              ← Kembali
+            </button>
+            <button onclick="setTab('jadwal')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition">
+              Lanjut ke Matriks Jadwal & Cek Bentrok →
+            </button>
+          </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 7: JADWAL PELAJARAN & CEK BENTROK (ADAPTASI SIAKAD) -->
+        <!-- ========================================================================= -->
+        <section id="tab-jadwal" class="tab-pane hidden bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-base font-bold text-slate-900">6. Matriks Jadwal Pelajaran & Schedule Conflict Solver</h2>
+                <span class="text-[10px] bg-emerald-50 text-emerald-700 font-bold px-2 py-0.5 rounded border border-emerald-200">Pendeteksi Bentrok</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">Penyusunan slot jam KBM mingguan bebas bentrok per rombel dan per guru pengajar.</p>
+            </div>
+            
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-semibold text-slate-600">Pilih Kelas:</label>
+              <select id="jadwal-rombel-select" onchange="renderJadwal()" class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs font-bold text-slate-800 bg-white">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+          </div>
+
+          <!-- Conflict Status Banner -->
+          <div id="conflict-alert-box" class="p-3.5 rounded-lg border text-xs flex items-center justify-between bg-emerald-50 border-emerald-200 text-emerald-800">
+            <div class="flex items-center space-x-2">
+              <svg class="text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              <span id="conflict-alert-text" class="font-semibold">0 Bentrok Terdeteksi: Seluruh guru dan jadwal aman tidak tumpang tindih.</span>
+            </div>
+            <span class="text-[10px] font-mono bg-emerald-100 px-2 py-0.5 rounded font-bold">Status: Valid</span>
+          </div>
+
+          <!-- Schedule Matrix Table -->
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                <tr>
+                  <th class="p-2.5 w-16 text-center border-r border-slate-200">Jam Ke-</th>
+                  <th class="p-2.5 w-24 border-r border-slate-200">Waktu</th>
+                  <th class="p-2.5 border-r border-slate-200">Senin</th>
+                  <th class="p-2.5 border-r border-slate-200">Selasa</th>
+                  <th class="p-2.5 border-r border-slate-200">Rabu</th>
+                  <th class="p-2.5 border-r border-slate-200">Kamis</th>
+                  <th class="p-2.5">Jumat</th>
+                </tr>
+              </thead>
+              <tbody id="jadwal-matrix-body" class="divide-y divide-slate-100">
+                <!-- Dynamically rendered via renderJadwal() -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="flex justify-between pt-4 border-t border-slate-200">
+            <button onclick="setTab('kaldik')" class="px-3.5 py-2 border border-slate-300 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-50 transition">
+              ← Kembali
+            </button>
+            <button onclick="setTab('monitoring')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition">
+              Lanjut ke Monitoring KBM & Ceklis →
+            </button>
+          </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 8: MONITORING KBM & CEKLIS GURU (ADAPTASI SIAKAD) -->
+        <!-- ========================================================================= -->
+        <section id="tab-monitoring" class="tab-pane hidden bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
+          <div class="border-b border-slate-200 pb-4">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-bold text-slate-900">7. Monitoring Pelaksanaan KBM & Ceklis Perangkat Guru</h2>
+              <span class="text-[10px] bg-blue-50 text-blue-700 font-bold px-2 py-0.5 rounded border border-blue-200">Modul 16, 26, 31, 32</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">Pencatatan kehadiran mengajar harian guru dan verifikasi kelengkapan administrasi guru.</p>
+          </div>
+
+          <!-- Section A: Jurnal KBM Harian -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wide">A. Jurnal Kehadiran KBM Harian Guru (Sampel Hari Berjalan)</h3>
+              <span class="text-[11px] text-slate-500">Mencatat otomatis ke <strong>Modul 16 & 31</strong></span>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                  <tr>
+                    <th class="p-2.5 w-8 text-center">No</th>
+                    <th class="p-2.5">Nama Guru</th>
+                    <th class="p-2.5 w-20">Kelas</th>
+                    <th class="p-2.5">Mata Pelajaran</th>
+                    <th class="p-2.5 w-24">Jam KBM</th>
+                    <th class="p-2.5 w-40">Status Kehadiran</th>
+                    <th class="p-2.5">Keterangan / Pengganti</th>
+                  </tr>
+                </thead>
+                <tbody id="monitoring-kbm-body" class="divide-y divide-slate-100">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Section B: Ceklis Administrasi Perangkat Guru -->
+          <div class="space-y-3 pt-4 border-t border-slate-200">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wide">B. Ceklis Verifikasi Administrasi Perangkat Ajar Guru</h3>
+              <span class="text-[11px] text-slate-500">Mencatat otomatis ke <strong>Modul 26 & 32</strong></span>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                  <tr>
+                    <th class="p-2.5 w-8 text-center">No</th>
+                    <th class="p-2.5">Nama Guru</th>
+                    <th class="p-2.5">Mata Pelajaran</th>
+                    <th class="p-2.5 text-center">CP & ATP</th>
+                    <th class="p-2.5 text-center">Modul Ajar</th>
+                    <th class="p-2.5 text-center">Bahan Asesmen</th>
+                    <th class="p-2.5 text-center">Jurnal / Nilai</th>
+                    <th class="p-2.5 w-24 text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="monitoring-ceklis-body" class="divide-y divide-slate-100">
+                  <!-- Dynamically populated -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="flex justify-between pt-4 border-t border-slate-200">
+            <button onclick="setTab('jadwal')" class="px-3.5 py-2 border border-slate-300 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-50 transition">
+              ← Kembali
+            </button>
+            <button onclick="setTab('supervisi')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition">
+              Lanjut ke Supervisi Akademik →
+            </button>
+          </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 9: SUPERVISI AKADEMIK -->
+        <!-- ========================================================================= -->
+        <section id="tab-supervisi" class="tab-pane hidden bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
+          <div class="border-b border-slate-200 pb-4">
+            <h2 class="text-base font-bold text-slate-900">8. Jadwal & Matriks Supervisi Akademik (Deep Learning)</h2>
+            <p class="text-xs text-slate-500 mt-1">Distribusi jadwal observasi KBM berbasis pilar Deep Learning (Mindful, Meaningful, Joyful Learning).</p>
+          </div>
+
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200 text-[11px]">
+                <tr>
+                  <th class="p-2.5 w-8 text-center">No</th>
+                  <th class="p-2.5">Nama Guru</th>
+                  <th class="p-2.5">Mata Pelajaran</th>
+                  <th class="p-2.5">Sasaran Kelas</th>
+                  <th class="p-2.5">Supervisi Sem I</th>
+                  <th class="p-2.5">Supervisi Sem II</th>
+                  <th class="p-2.5">Fokus Pendampingan</th>
+                </tr>
+              </thead>
+              <tbody id="supervisi-table-body" class="divide-y divide-slate-100 text-slate-700">
+                <!-- Dynamically rendered via renderSupervisi() -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="flex justify-between pt-4 border-t border-slate-200">
+            <button onclick="setTab('monitoring')" class="px-3.5 py-2 border border-slate-300 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-50 transition">
+              ← Kembali
+            </button>
+            <button onclick="setTab('modul36')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg transition">
+              Buka 36 Modul Lengkap →
+            </button>
+          </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 10: JELAJAH 36 MODUL KURIKULUM LENGKAP -->
+        <!-- ========================================================================= -->
+        <section id="tab-modul36" class="tab-pane hidden space-y-6">
+          
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-3">
+              <div>
+                <h2 class="text-base font-bold text-slate-900">Koleksi 36 Modul Perangkat Kerja Waka Kurikulum</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Semua modul tersinkronisasi otomatis dengan data master satuan pendidikan.</p>
+              </div>
+              <div class="flex items-center space-x-2 shrink-0">
+                <button onclick="exportDocx()" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                  Download Semua (.DOCX)
+                </button>
+                <button onclick="window.print()" class="px-3 py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-medium transition">
+                  Cetak PDF
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                <button onclick="filterModul('all')" id="btn-filter-all" class="filter-btn px-3 py-1.5 rounded-lg font-semibold bg-slate-900 text-white">Semua (36 Modul)</button>
+                <button onclick="filterModul('1')" id="btn-filter-1" class="filter-btn px-3 py-1.5 rounded-lg font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Bagian 1 (Modul 01-11)</button>
+                <button onclick="filterModul('2')" id="btn-filter-2" class="filter-btn px-3 py-1.5 rounded-lg font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Bagian 2 (Modul 12-24)</button>
+                <button onclick="filterModul('3')" id="btn-filter-3" class="filter-btn px-3 py-1.5 rounded-lg font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">Bagian 3 (Modul 25-36)</button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 text-xs w-full sm:w-auto">
+                <span class="text-slate-500 font-medium">Lompat ke Modul:</span>
+                <select id="jump-select" onchange="jumpToModul(this.value)" class="px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-xs text-slate-800 w-full sm:w-auto sm:max-w-[260px]">
+                  <!-- Populated by init() -->
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-6">
+
+            <!-- BAGIAN 1: PERENCANAAN AKADEMIK & STRUKTUR (Modul 1 - 11) -->
+            <div id="section-modul-1" class="space-y-4">
+              <div class="bg-slate-800 text-white px-4 py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center justify-between">
+                <span>BAGIAN 1: PROGRAM KERJA, PERENCANAAN AKADEMIK & STRUKTUR KURIKULUM (MODUL 01 - 11)</span>
+                <span class="text-slate-400 font-normal">11 Modul</span>
+              </div>
+
+              <div id="modul-1" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3 text-xs leading-relaxed">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <h3 class="font-bold text-sm text-slate-900">01. Program Kerja Tahunan Wakil Kepala Sekolah Bidang Kurikulum</h3>
+                  <span class="text-[10px] bg-blue-50 text-blue-700 font-semibold px-2 py-0.5 rounded">Perencanaan</span>
+                </div>
+                <p class="text-justify text-slate-700">
+                  Penyelenggaraan pendidikan di <span class="render-sekolah-nama font-semibold">SMP Nusantara</span> pada Tahun Pelajaran <span class="render-sekolah-tp font-semibold">2026/2027</span> berfokus pada penguatan mutu proses pembelajaran melalui implementasi Kurikulum Merdeka <span class="render-sekolah-fase font-semibold">Fase D</span> yang diintegrasikan secara holistik dengan pendekatan Deep Learning (Mindful Learning, Meaningful Learning, dan Joyful Learning).
+                </p>
+                <div class="overflow-x-auto border border-slate-200 rounded">
+                  <table class="w-full text-left text-[11px]">
+                    <thead class="bg-slate-100 font-bold border-b border-slate-200">
+                      <tr><th class="p-2 w-8 text-center">No</th><th class="p-2">Sasaran Program</th><th class="p-2">Nama Kegiatan</th><th class="p-2">Penanggung Jawab</th><th class="p-2">Waktu</th><th class="p-2">Output / Hasil</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <tr><td class="p-2 text-center">1</td><td class="p-2">Perencanaan</td><td class="p-2">Workshop Penyusunan KOSP & Perangkat Ajar</td><td class="p-2">Waka Kurikulum</td><td class="p-2">Juli 2026</td><td class="p-2">Dokumen KOSP, TP, ATP, Modul Ajar</td></tr>
+                      <tr><td class="p-2 text-center">2</td><td class="p-2">Pengorganisasian</td><td class="p-2">Penyusunan Jadwal & Pembagian Tugas Mengajar</td><td class="p-2">Waka Kurikulum</td><td class="p-2">Juli 2026</td><td class="p-2">SK Pembagian Tugas & Jadwal Pelajaran</td></tr>
+                      <tr><td class="p-2 text-center">3</td><td class="p-2">Pelaksanaan</td><td class="p-2">Pendampingan Pembelajaran & Asesmen</td><td class="p-2">Tim Kurikulum & Kombel</td><td class="p-2">Ags 2026 - Mei 2027</td><td class="p-2">Jurnal KBM, Rekap Asesmen</td></tr>
+                      <tr><td class="p-2 text-center">4</td><td class="p-2">Supervisi</td><td class="p-2">Supervisi Akademik & Observasi Kelas</td><td class="p-2">Kepala Sekolah & Waka</td><td class="p-2">Sep 2026 & Feb 2027</td><td class="p-2">Dokumen Rekomendasi Supervisi</td></tr>
+                      <tr><td class="p-2 text-center">5</td><td class="p-2">Evaluasi</td><td class="p-2">Rapat Evaluasi Akademik & Pembagian Rapor</td><td class="p-2">Waka Kurikulum</td><td class="p-2">Des 2026 & Juni 2027</td><td class="p-2">Rapor Peserta Didik & Laporan Evaluasi</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div id="modul-2" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3 text-xs leading-relaxed">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <h3 class="font-bold text-sm text-slate-900">02. Rencana Kerja Tahunan Bidang Kurikulum (Bulan ke Bulan)</h3>
+                  <span class="text-[10px] bg-slate-100 text-slate-700 font-semibold px-2 py-0.5 rounded">RKT 12 Bulan</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[11px]">
+                  <div class="p-2.5 bg-slate-50 border border-slate-200 rounded"><span class="font-bold text-slate-900">Juli 2026:</span> Workshop KOSP, SK Tugas Mengajar, MPLS.</div>
+                  <div class="p-2.5 bg-slate-50 border border-slate-200 rounded"><span class="font-bold text-slate-900">Agustus 2026:</span> KBM Deep Learning, Asesmen Awal, Kombel I.</div>
+                  <div class="p-2.5 bg-slate-50 border border-slate-200 rounded"><span class="font-bold text-slate-900">September 2026:</span> STS 1 & Supervisi Akademik Gelombang 1.</div>
+                  <div class="p-2.5 bg-slate-50 border border-slate-200 rounded"><span class="font-bold text-slate-900">Oktober 2026:</span> Tindak Lanjut Supervisi, Remedial & Pengayaan.</div>
+                  <div class="p-2.5 bg-slate-50 border border-slate-200 rounded"><span class="font-bold text-slate-900">November 2026:</span> Penulisan & Verifikasi Soal SAS 1.</div>
+                  <div class="p-2.5 bg-slate-50 border border-slate-200 rounded"><span class="font-bold text-slate-900">Desember 2026:</span> Pelaksanaan SAS 1 & Pembagian Rapor Sem I.</div>
+                  <div class="p-2.5 bg-slate-50 border border-slate-200 rounded"><span class="font-bold text-slate-900">Januari 2027:</span> Awal KBM Sem II & Reviu Perangkat Pembelajaran.</div>
+                  <div class="p-2.5 bg-slate-50 border border-slate-200 rounded"><span class="font-bold text-slate-900">Februari 2027:</span> Supervisi Gelombang 2 & Pemetaan Kelas IX.</div>
+                  <div class="p-2.5 bg-slate-50 border border-slate-200 rounded"><span class="font-bold text-slate-900">Maret 2027:</span> STS 2 & Uji Coba Asesmen Kelulusan (Try Out).</div>
+                  <div class="p-2.5 bg-slate-50 border border-slate-200 rounded"><span class="font-bold text-slate-900">April 2027:</span> Asesmen Akhir Jenjang & Rapat Kelulusan.</div>
+                  <div class="p-2.5 bg-slate-50 border border-slate-200 rounded"><span class="font-bold text-slate-900">Mei 2027:</span> SAT Kelas VII-VIII & Rapat Kenaikan Kelas.</div>
+                  <div class="p-2.5 bg-slate-50 border border-slate-200 rounded"><span class="font-bold text-slate-900">Juni 2027:</span> Pembagian Rapor Sem II & Laporan Akhir Tahun.</div>
+                </div>
+              </div>
+
+              <div id="modul-3" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">03. Rencana Kerja Semester (Semester I & Semester II)</h3>
+                <p class="text-slate-600">Rencana aksi rinci Semester I (Juli - Desember 2026) dan Semester II (Januari - Juni 2027) mencakup 6 langkah strategis operasional.</p>
+              </div>
+
+              <div id="modul-4" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">04. Kalender Pendidikan Sekolah TP 2026/2027</h3>
+                <p class="text-slate-600">Alokasi hari efektif dan hari libur selama 12 bulan akademik yang diselaraskan dengan pedoman Dinas Pendidikan setempat.</p>
+              </div>
+
+              <div id="modul-5" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">05. Analisis Kalender Pendidikan & Jam Efektif</h3>
+                <p class="text-slate-600">Perhitungan Minggu Efektif: Semester I (20 Minggu Efektif, 780 JP) dan Semester II (17 Minggu Efektif, 663 JP).</p>
+              </div>
+
+              <div id="modul-6" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">06. Jadwal Kegiatan Akademik Sekolah (Rutin & Tahunan)</h3>
+                <p class="text-slate-600">Penjadwalan aktivitas rutin mingguan (Upacara, KBM Deep Learning, Senam/Kombel, Ekstrakurikuler) serta agenda bulanan dan semesteran.</p>
+              </div>
+
+              <div id="modul-7" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">07. Jadwal Pelajaran (Struktur Mingguan Hakiki)</h3>
+                <p class="text-slate-600">Alokasi waktu tatap muka: 40 menit per Jam Pelajaran (JP), sistem distribusi pelajaran blok harian berbasis alokasi Kurikulum Merdeka.</p>
+              </div>
+
+              <div id="modul-8" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">08. Pembagian Tugas Mengajar Guru (Lampiran SK Kepala Sekolah)</h3>
+                <p class="text-slate-600">Matriks beban jam mengajar tenaga pendidik per tingkat kelas ditambah ekuivalensi tugas tambahan.</p>
+              </div>
+
+              <div id="modul-9" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">09. Struktur Kurikulum Satuan Pendidikan (Kurikulum Merdeka - Fase D)</h3>
+                <p class="text-slate-600">Total alokasi kurikulum mingguan: 31 JP Intrakurikuler + 8 JP Kokurikuler (P5) = 39 JP Keseluruhan.</p>
+              </div>
+
+              <div id="modul-10" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">10. Pengaturan Beban Belajar Peserta Didik</h3>
+                <p class="text-slate-600">Beban belajar tatap muka 39 JP/minggu, terintegrasi latihan Mindful Learning di awal, Meaningful di inti, dan Joyful Collaboration.</p>
+              </div>
+
+              <div id="modul-11" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">11. Pengaturan Beban Kerja Guru & Ekuivalensi Beban</h3>
+                <p class="text-slate-600">Beban kerja standar 40 jam/minggu (tatap muka minimal 24 JP s.d. 40 JP). Ekuivalensi Waka (12 JP), Wali Kelas (2 JP), Ka. Lab (2 JP), Piket (1 JP).</p>
+              </div>
+            </div>
+
+            <!-- BAGIAN 2: PROGRAM AKADEMIK, SUPERVISI & PENGEMBANGAN MUTU (Modul 12 - 24) -->
+            <div id="section-modul-2" class="space-y-4">
+              <div class="bg-slate-800 text-white px-4 py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center justify-between">
+                <span>BAGIAN 2: PROGRAM AKADEMIK, SUPERVISI & PENGEMBANGAN MUTU (MODUL 12 - 24)</span>
+                <span class="text-slate-400 font-normal">13 Modul</span>
+              </div>
+
+              <div id="modul-12" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">12. Program Pembelajaran Berbasis Deep Learning</h3>
+                <p class="text-slate-600">Kerangka pedagogi tiga pilar utama: Mindful Learning (fokus kesadaran), Meaningful Learning (makna kontekstual), dan Joyful Learning (antusiasme belajar kolaboratif).</p>
+              </div>
+
+              <div id="modul-13" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">13. Program Asesmen & Standar KKTP</h3>
+                <p class="text-slate-600">Panduan implementasi Asesmen Formatif (AFL, AAL) dan Sumatif (AOL) serta penetapan Kriteria Ketercapaian Tujuan Pembelajaran (KKTP).</p>
+              </div>
+
+              <div id="modul-14" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">14. Program Remedial & Pengayaan</h3>
+                <p class="text-slate-600">SOP pelaksanaan bimbingan remedial bagi murid yang belum mencapai KKTP dan program pengayaan materi tantangan bagi murid berpencapaian tinggi.</p>
+              </div>
+
+              <div id="modul-15" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">15. Program & Jadwal Supervisi Akademik</h3>
+                <p class="text-slate-600">Jadwal pembagian supervisi KBM semester ganjil dan genap oleh Kepala Sekolah dan Waka Kurikulum.</p>
+              </div>
+
+              <div id="modul-16" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">16. Program Monitoring Pelaksanaan KBM Harian & Mingguan</h3>
+                <p class="text-slate-600">Mekanisme pemantauan ketertiban KBM harian kelas dan keterlaksanaan jurnal guru piket sekolah.</p>
+              </div>
+
+              <div id="modul-17" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">17. Program Pengembangan Kompetensi Guru</h3>
+                <p class="text-slate-600">Rencana In-House Training (IHT), pemanfaatan Platform Merdeka Mengajar (PMM), dan workshop penyusunan asesmen.</p>
+              </div>
+
+              <div id="modul-18" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">18. Program Komunitas Belajar (Kombel / MGMP Sekolah)</h3>
+                <p class="text-slate-600">Jadwal berkala diskusi Kombel mingguan per rumpun mata pelajaran untuk telaah modul ajar dan solusi kendala belajar.</p>
+              </div>
+
+              <div id="modul-19" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">19. Program Rapat Koordinasi Kurikulum</h3>
+                <p class="text-slate-600">Agenda rapat koordinasi rutin bulanan dan evaluasi program khusus bersama seluruh dewan guru.</p>
+              </div>
+
+              <div id="modul-20" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">20. Program Persiapan Asesmen / Ujian Sekolah</h3>
+                <p class="text-slate-600">Kepanitiaan, POS, jadwal penyusunan kisi-kisi dan naskah STS, SAS, SAT, serta asesmen kelulusan akhir jenjang.</p>
+              </div>
+
+              <div id="modul-21" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">21. Program Pengolahan Nilai & Leger Hasil Belajar</h3>
+                <p class="text-slate-600">Prosedur pengumpulan nilai akhir, pembobotan nilai rapor, dan pencetakan leger rekapitulasi nilai sekolah.</p>
+              </div>
+
+              <div id="modul-22" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">22. Program & Kriteria Kenaikan Kelas (Fase D)</h3>
+                <p class="text-slate-600">Kriteria resmi kenaikan kelas berbasis ketercapaian tujuan pembelajaran dan pertimbangan portofolio karakter.</p>
+              </div>
+
+              <div id="modul-23" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">23. Program & Kriteria Kelulusan Akhir Jenjang</h3>
+                <p class="text-slate-600">Syarat kelulusan peserta didik kelas IX mencakup ketuntasan seluruh fase dan nilai asesmen sumatif akhir.</p>
+              </div>
+
+              <div id="modul-24" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">24. Program Pembagian Rapor & Refleksi Wali Murid</h3>
+                <p class="text-slate-600">Jadwal penyerahan laporan hasil belajar kepada orang tua dan agenda konsultasi perkembangan potensi murid.</p>
+              </div>
+            </div>
+
+            <!-- BAGIAN 3: INSTRUMEN MONITORING & EVALUASI (Modul 25 - 36) -->
+            <div id="section-modul-3" class="space-y-4">
+              <div class="bg-slate-800 text-white px-4 py-2.5 rounded-lg font-bold text-xs uppercase tracking-wider flex items-center justify-between">
+                <span>BAGIAN 3: INSTRUMEN MONITORING, SUPERVISI & FORMAT LAPORAN (MODUL 25 - 36)</span>
+                <span class="text-slate-400 font-normal">12 Modul</span>
+              </div>
+
+              <div id="modul-25" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">25. Standar Daftar Administrasi Perangkat Guru</h3>
+                <p class="text-slate-600">Daftar rujukan kelengkapan berkas wajib: CP, ATP, Modul Ajar, Prota, Promes, KKTP, Agenda KBM, dan Buku Nilai.</p>
+              </div>
+
+              <div id="modul-26" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3 text-xs leading-relaxed">
+                <h3 class="font-bold text-sm text-slate-900">26. Ceklis Monitoring Kelengkapan Administrasi Guru (Format Siap Nilai)</h3>
+                <div class="overflow-x-auto border border-slate-200 rounded">
+                  <table class="w-full text-left text-[11px]">
+                    <thead class="bg-slate-100 font-bold border-b border-slate-200">
+                      <tr><th class="p-2 w-8 text-center">No</th><th class="p-2">Komponen Administrasi</th><th class="p-2 w-24 text-center">Status</th><th class="p-2">Kualitas / Catatan</th><th class="p-2">Tindak Lanjut</th></tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                      <tr><td class="p-2 text-center">1</td><td class="p-2 font-medium">Capaian Pembelajaran (CP)</td><td class="p-2 text-center text-emerald-700 font-bold">Lengkap</td><td class="p-2">Sesuai Keputusan BSKAP</td><td class="p-2">Lanjut ke ATP</td></tr>
+                      <tr><td class="p-2 text-center">2</td><td class="p-2 font-medium">Alur Tujuan Pembelajaran (ATP)</td><td class="p-2 text-center text-emerald-700 font-bold">Lengkap</td><td class="p-2">Runtut dan terukur</td><td class="p-2">Siap diajarkan</td></tr>
+                      <tr><td class="p-2 text-center">3</td><td class="p-2 font-medium">Program Tahunan (Prota) & Promes</td><td class="p-2 text-center text-emerald-700 font-bold">Lengkap</td><td class="p-2">Distribusi jam sinkron</td><td class="p-2">Tervalidasi</td></tr>
+                      <tr><td class="p-2 text-center">4</td><td class="p-2 font-medium">Modul Ajar (Integrasi Deep Learning)</td><td class="p-2 text-center text-emerald-700 font-bold">Lengkap</td><td class="p-2">Lengkap langkah Mindful, Meaningful</td><td class="p-2">Disahkan</td></tr>
+                      <tr><td class="p-2 text-center">5</td><td class="p-2 font-medium">Instrumen & Rubrik Asesmen KKTP</td><td class="p-2 text-center text-emerald-700 font-bold">Lengkap</td><td class="p-2">Tersedia formatif & sumatif</td><td class="p-2">Siap pakai</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div id="modul-27" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">27. Instrumen Monitoring Pembelajaran di Kelas (Deep Learning)</h3>
+                <p class="text-slate-600">Rubrik observasi KBM kelas 9 indikator: Pembukaan Mindful, Inti Meaningful & Joyful, serta Penutup Reflektif.</p>
+              </div>
+
+              <div id="modul-28" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">28. Instrumen Supervisi Akademik (Perencanaan & KBM)</h3>
+                <p class="text-slate-600">Lembar penilaian komprehensif skala 1-4 untuk aspek modul ajar, pedagogi deep learning, HOTS, dan refleksi belajar.</p>
+              </div>
+
+              <div id="modul-29" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">29. Instrumen Evaluasi Pelaksanaan Kurikulum</h3>
+                <p class="text-slate-600">Matriks evaluasi keterlaksanaan KOSP, ketercapaian Deep Learning, persentase kelulusan KKTP, serta keaktifan Kombel.</p>
+              </div>
+
+              <div id="modul-30" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">30. Format Tindak Lanjut Hasil Supervisi (Coaching & Mentoring)</h3>
+                <p class="text-slate-600">Catatan pendampingan perbaikan bagi guru yang memerlukan penguatan strategi KBM atau asesmen otentik dengan re-supervisi.</p>
+              </div>
+
+              <div id="modul-31" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">31. Format Rekapitulasi Kehadiran & Pelaksanaan KBM Guru</h3>
+                <p class="text-slate-600">Tabel persentase keterlaksanaan jam mengajar wajib vs jam riil terlaksana yang diverifikasi guru piket dan waka kurikulum.</p>
+              </div>
+
+              <div id="modul-32" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">32. Format Rekapitulasi Perangkat Ajar Guru</h3>
+                <p class="text-slate-600">Pemetaan status kesiapan administrasi guru untuk memastikan kesiapan 100% di awal tahun ajaran.</p>
+              </div>
+
+              <div id="modul-33" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">33. Format Laporan Pelaksanaan Program Kurikulum</h3>
+                <p class="text-slate-600">Format laporan resmi berita acara kegiatan kurikulum (nama kegiatan, tanggal, jumlah peserta hadir, kendala, dan solusi).</p>
+              </div>
+
+              <div id="modul-34" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">34. Format Evaluasi Program Kerja Semester</h3>
+                <p class="text-slate-600">Tabel evaluasi target vs realisasi lapangan serta analisis tingkat keberhasilan program kurikulum semester berjalan.</p>
+              </div>
+
+              <div id="modul-35" class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-1 text-xs">
+                <h3 class="font-bold text-sm text-slate-900">35. Kerangka Dokumen Laporan Akhir Tahun Waka Kurikulum</h3>
+                <p class="text-slate-600">Struktur baku 5 Bab: Bab I Pendahuluan, Bab II Kinerja Pelaksanaan, Bab III Hasil Belajar, Bab IV Kendala, Bab V Kesimpulan & Rekomendasi.</p>
+              </div>
+
+              <div id="modul-36" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-4 text-xs">
+                <div class="border-b border-slate-200 pb-2">
+                  <h3 class="font-bold text-sm text-slate-900">36. Rencana Tindak Lanjut (RTL), Rekomendasi & Lembar Pengesahan Resmi</h3>
+                  <span class="text-[10px] text-slate-500">Penetapan resmi Kepala Sekolah dan Waka Kurikulum</span>
+                </div>
+                
+                <p class="text-slate-700 leading-relaxed">
+                  Rencana tindak lanjut mencakup peningkatan pelatihan pedagogi Deep Learning, penguatan asesmen formatif otentik, dan pemerataan fasilitas teknologi penunjang KBM di kelas untuk tahun pelajaran 2027/2028.
+                </p>
+
+                <div class="pt-4 border-t border-slate-200 font-sans">
+                  <div class="text-right mb-4">
+                    Ditetapkan di : <span class="render-pejabat-kota">Kota Pelajar</span><br>
+                    Pada Tanggal  : <span class="render-pejabat-tanggal">13 Juli 2026</span>
+                  </div>
+
+                  <div class="grid grid-cols-2 text-center gap-4">
+                    <div>
+                      Mengetahui,<br><strong>Kepala <span class="render-sekolah-nama">SMP Nusantara</span></strong>
+                      <div class="h-12"></div>
+                      <strong><u class="render-pejabat-ks-nama">Eko Puji, S.Pd., M.Pd.</u></strong><br>
+                      NIP. <span class="render-pejabat-ks-nip">19780512 200312 1 002</span>
+                    </div>
+                    <div>
+                      Penyusun,<br><strong>Wakil Kepala Sekolah Bidang Kurikulum</strong>
+                      <div class="h-12"></div>
+                      <strong><u class="render-pejabat-waka-nama">Eko Puji, S.Pd.</u></strong><br>
+                      NIP. <span class="render-pejabat-waka-nip">19850214 200903 1 004</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 11: PRATINJAU DOKUMEN CETAK -->
+        <!-- ========================================================================= -->
+        <section id="tab-preview" class="tab-pane hidden space-y-6">
+          
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">Pratinjau Naskah Dokumen Cetak</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Tata letak naskah dinas resmi siap cetak disesuaikan dengan data formulir.</p>
+            </div>
+            <div class="flex items-center space-x-2">
+              <button onclick="window.print()" class="px-3 py-1.5 border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 rounded-lg text-xs font-medium transition">
+                Cetak PDF
+              </button>
+              <button onclick="exportDocx()" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition">
+                Download .DOCX
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white border border-slate-300 rounded-lg p-8 sm:p-12 shadow-sm text-slate-900 space-y-6 text-xs leading-relaxed" style="font-family: 'Times New Roman', Times, serif; font-size: 11pt;">
+            
+            <div class="text-center border-b-2 border-slate-900 pb-4 space-y-0.5">
+              <div class="text-base font-bold uppercase tracking-wide">PAKET PERANGKAT KERJA WAKIL KEPALA SEKOLAH BIDANG KURIKULUM</div>
+              <div class="render-sekolah-nama text-sm font-bold uppercase">SMP Nusantara</div>
+              <div class="text-xs">TAHUN PELAJARAN <span class="render-sekolah-tp">2026/2027</span></div>
+            </div>
+
+            <div class="p-3 bg-slate-50 border border-slate-200 rounded space-y-1 font-sans text-xs">
+              <div><strong>Satuan Pendidikan:</strong> <span class="render-sekolah-nama">SMP Nusantara</span> (NPSN: <span class="render-sekolah-npsn">20109988</span>)</div>
+              <div><strong>Jenjang / Fase:</strong> <span class="render-sekolah-jenjang">SMP</span> / <span class="render-sekolah-fase">Fase D</span></div>
+              <div><strong>Kurikulum:</strong> <span class="render-sekolah-pendekatan">Kurikulum Merdeka (Pendekatan Deep Learning: Mindful, Meaningful, & Joyful)</span></div>
+              <div><strong>Kepala Sekolah:</strong> <span class="render-pejabat-ks-nama">Eko Puji, S.Pd., M.Pd.</span> (NIP. <span class="render-pejabat-ks-nip">19780512 200312 1 002</span>)</div>
+              <div><strong>Waka Kurikulum:</strong> <span class="render-pejabat-waka-nama">Eko Puji, S.Pd.</span> (NIP. <span class="render-pejabat-waka-nip">19850214 200903 1 004</span>)</div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="font-bold uppercase text-xs border-b border-slate-200 pb-1">BAGIAN 1: PROGRAM KERJA & PERENCANAAN AKADEMIK</div>
+              <p class="text-justify indent-6">
+                Penyelenggaraan pendidikan di <span class="render-sekolah-nama">SMP Nusantara</span> pada Tahun Pelajaran <span class="render-sekolah-tp">2026/2027</span> berfokus pada penguatan mutu proses pembelajaran melalui implementasi Kurikulum Merdeka <span class="render-sekolah-fase">Fase D</span> yang diintegrasikan secara holistik dengan pendekatan Deep Learning (Mindful Learning, Meaningful Learning, dan Joyful Learning).
+              </p>
+            </div>
+
+            <div class="space-y-2">
+              <div class="font-bold text-xs">Matriks Pembagian Tugas Mengajar Guru & Wali Kelas:</div>
+              <table class="w-full border-collapse border border-slate-400 text-xs">
+                <thead>
+                  <tr class="bg-slate-100">
+                    <th class="border border-slate-400 p-1.5 text-center w-8">No</th>
+                    <th class="border border-slate-400 p-1.5">Nama Guru</th>
+                    <th class="border border-slate-400 p-1.5">Mata Pelajaran</th>
+                    <th class="border border-slate-400 p-1.5 text-center">VII</th>
+                    <th class="border border-slate-400 p-1.5 text-center">VIII</th>
+                    <th class="border border-slate-400 p-1.5 text-center">IX</th>
+                    <th class="border border-slate-400 p-1.5">Tugas Tambahan</th>
+                    <th class="border border-slate-400 p-1.5 text-center">Total JP</th>
+                  </tr>
+                </thead>
+                <tbody id="preview-guru-body">
+                  <!-- Populated dynamically via syncPreview() -->
+                </tbody>
+              </table>
+            </div>
+
+            <div class="pt-8 border-t border-slate-300 text-xs font-sans">
+              <div class="text-right mb-6">
+                Ditetapkan di : <span class="render-pejabat-kota">Kota Pelajar</span><br>
+                Pada Tanggal  : <span class="render-pejabat-tanggal">13 Juli 2026</span>
+              </div>
+
+              <div class="grid grid-cols-2 text-center gap-6">
+                <div>
+                  Mengetahui,<br>
+                  <strong>Kepala <span class="render-sekolah-nama">SMP Nusantara</span></strong>
+                  <div class="h-16"></div>
+                  <strong><u class="render-pejabat-ks-nama">Eko Puji, S.Pd., M.Pd.</u></strong><br>
+                  NIP. <span class="render-pejabat-ks-nip">19780512 200312 1 002</span>
+                </div>
+                <div>
+                  Penyusun,<br>
+                  <strong>Wakil Kepala Sekolah Bidang Kurikulum</strong>
+                  <div class="h-16"></div>
+                  <strong><u class="render-pejabat-waka-nama">Eko Puji, S.Pd.</u></strong><br>
+                  NIP. <span class="render-pejabat-waka-nip">19850214 200903 1 004</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- TAB 12: PUSAT EKSPOR DOKUMEN -->
+        <!-- ========================================================================= -->
+        <section id="tab-export" class="tab-pane hidden bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
+          <div class="border-b border-slate-200 pb-4">
+            <h2 class="text-base font-bold text-slate-900">Pusat Ekspor Dokumen Administrasi Kurikulum</h2>
+            <p class="text-xs text-slate-500 mt-1">Pilih format dokumen resmi yang dibutuhkan untuk arsip kedinasan, akreditasi, atau cetak fisik.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <div class="border border-slate-200 rounded-xl p-5 space-y-4 flex flex-col justify-between hover:border-blue-400 transition">
+              <div class="space-y-2">
+                <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+                  DOCX
+                </div>
+                <h3 class="font-bold text-sm text-slate-900">Buku Bundel Lengkap (.docx)</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">
+                  Seluruh 36 modul kurikulum terkompilasi dalam 1 file Microsoft Word dengan cover resmi, pembagian tugas mengajar, matriks jadwal KBM, dan lembar pengesahan dinas.
+                </p>
+              </div>
+              <button onclick="exportDocx()" class="w-full py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                Download .DOCX Resmi
+              </button>
+            </div>
+
+            <div class="border border-slate-200 rounded-xl p-5 space-y-4 flex flex-col justify-between hover:border-slate-400 transition">
+              <div class="space-y-2">
+                <div class="w-10 h-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center font-bold">
+                  PDF
+                </div>
+                <h3 class="font-bold text-sm text-slate-900">Cetak Naskah Dinas PDF</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">
+                  Pratinjau langsung ke dialog cetak peramban. Menggunakan layout standar kertas A4/Folio dengan margin resmi kedinasan 4-3-3-3 cm tanpa watermark.
+                </p>
+              </div>
+              <button onclick="window.print()" class="w-full py-2 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-semibold transition">
+                Buka Dialog Cetak PDF
+              </button>
+            </div>
+
+            <div class="border border-slate-200 rounded-xl p-5 space-y-4 flex flex-col justify-between hover:border-emerald-400 transition">
+              <div class="space-y-2">
+                <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
+                  XLSX
+                </div>
+                <h3 class="font-bold text-sm text-slate-900">Ekspor Spreadsheet (.xlsx / JSON)</h3>
+                <p class="text-xs text-slate-500 leading-relaxed">
+                  Cadangkan seluruh master data sekolah, daftar guru, jadwal pelajaran, rombel, dan struktur kurikulum untuk diarsip atau dibuka di Microsoft Excel.
+                </p>
+              </div>
+              <div class="space-y-2">
+                <button onclick="exportTeacherExcel()" class="w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-sm transition">
+                  Ekspor Data Guru (.CSV/.XLSX)
+                </button>
+                <button onclick="downloadJsonBackup()" class="w-full py-1.5 border border-slate-300 hover:bg-slate-50 text-slate-700 rounded-lg text-xs font-medium transition">
+                  Cadangkan Arsip JSON
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+      </main>
+
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL / FULLSCREEN KIOSK DISPLAY (ADAPTASI LIVE TV LOBI SIAKAD) -->
+    <!-- ========================================================================= -->
+    <div id="kiosk-modal" class="fixed inset-0 z-50 bg-slate-950 text-white flex flex-col justify-between hidden no-print select-none">
+      
+      <!-- Kiosk Top Bar -->
+      <div class="p-4 sm:p-6 bg-slate-900 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center space-x-4">
+          <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-lg text-white shadow-lg">
+            W
+          </div>
+          <div>
+            <div class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+              <span id="kiosk-sekolah-nama">SMP NUSANTARA</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-mono font-semibold">LIVE MONITOR KBM</span>
+            </div>
+            <div class="text-xs text-slate-400">Jadwal Pelajaran & Keterlaksanaan Kelas Hari Ini</div>
+          </div>
+        </div>
+
+        <div class="flex items-center space-x-6">
+          <div class="text-right">
+            <div id="kiosk-live-clock" class="text-2xl font-mono font-bold text-amber-400">08:15:00 WIB</div>
+            <div id="kiosk-live-date" class="text-xs text-slate-400">Senin, 13 Juli 2026</div>
+          </div>
+          <button onclick="closeKioskModal()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition border border-slate-700">
+            ✕ Keluar Kiosk
+          </button>
+        </div>
+      </div>
+
+      <!-- Kiosk Center Grid -->
+      <div class="flex-1 p-6 overflow-y-auto space-y-4">
+        <div class="flex items-center justify-between bg-slate-900/80 border border-slate-800 p-3.5 rounded-xl">
+          <div class="flex items-center space-x-3">
+            <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="text-sm font-bold text-slate-200">KBM SEDANG BERLANGSUNG: <span class="text-blue-400">JAM KE-2 (08:20 - 09:00 WIB)</span></span>
+          </div>
+          <span class="text-xs text-slate-400">Semester 1 • Kurikulum Merdeka Fase D</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="kiosk-cards-container">
+          <!-- Populated dynamically via renderKiosk() -->
+        </div>
+      </div>
+
+      <!-- Kiosk Bottom Running Marquee -->
+      <div class="bg-blue-900/60 border-t border-blue-800/80 px-4 py-2.5 overflow-hidden flex items-center">
+        <span class="bg-blue-600 text-white font-bold text-[11px] px-2.5 py-1 rounded mr-3 shrink-0 uppercase tracking-wider">Pengumuman:</span>
+        <div class="overflow-hidden w-full whitespace-nowrap">
+          <div class="marquee-text text-xs text-blue-100 font-medium">
+            Selamat datang di Tahun Pelajaran 2026/2027 • Seluruh guru wajib menyelesaikan modul ajar berbasis Deep Learning (Mindful, Meaningful, Joyful) • Jadwal Supervisi Akademik Gelombang I dimulai 1 September 2026 • Petugas Guru Piket dimohon memastikan kelas berjalan tertib.
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- HIDDEN PRINT AREA (FOR EXACT PRINT TO PDF) -->
+    <!-- ========================================================================= -->
+    <div id="print-area" class="hidden">
+      <div style="text-align: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 20px;">
+        <h2 style="font-size: 14pt; margin: 0; font-weight: bold; text-transform: uppercase;">PAKET PERANGKAT KERJA WAKIL KEPALA SEKOLAH BIDANG KURIKULUM</h2>
+        <h3 id="print-sekolah-nama" style="font-size: 13pt; margin: 4px 0; font-weight: bold; text-transform: uppercase;">SMP NUSANTARA</h3>
+        <p style="font-size: 10pt; margin: 0;">TAHUN PELAJARAN <span id="print-sekolah-tp">2026/2027</span></p>
+      </div>
+
+      <div style="margin-bottom: 20px; font-size: 10pt;">
+        <table style="width: 100%; border: none;">
+          <tr style="border: none;"><td style="border: none; width: 30%;"><strong>Satuan Pendidikan</strong></td><td style="border: none;">: <span id="print-info-nama">SMP Nusantara</span></td></tr>
+          <tr style="border: none;"><td style="border: none;"><strong>Jenjang / Fase</strong></td><td style="border: none;">: <span id="print-info-fase">SMP / Fase D</span></td></tr>
+          <tr style="border: none;"><td style="border: none;"><strong>Kurikulum</strong></td><td style="border: none;">: <span id="print-info-pendekatan">Kurikulum Merdeka (Pendekatan Deep Learning: Mindful, Meaningful, & Joyful)</span></td></tr>
+          <tr style="border: none;"><td style="border: none;"><strong>Kepala Sekolah</strong></td><td style="border: none;">: <span id="print-info-ks">Eko Puji, S.Pd., M.Pd.</span></td></tr>
+          <tr style="border: none;"><td style="border: none;"><strong>Waka Kurikulum</strong></td><td style="border: none;">: <span id="print-info-waka">Eko Puji, S.Pd.</span></td></tr>
+        </table>
+      </div>
+
+      <h4 style="font-size: 11pt; font-weight: bold; margin-top: 20px; margin-bottom: 8px;">A. MATRIKS PEMBAGIAN TUGAS MENGAJAR GURU</h4>
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align: center; width: 5%;">No</th>
+            <th>Nama Guru & NIP</th>
+            <th>Mata Pelajaran</th>
+            <th style="text-align: center; width: 8%;">VII</th>
+            <th style="text-align: center; width: 8%;">VIII</th>
+            <th style="text-align: center; width: 8%;">IX</th>
+            <th>Tugas Tambahan</th>
+            <th style="text-align: center; width: 12%;">Total JP</th>
+          </tr>
+        </thead>
+        <tbody id="print-guru-body">
+          <!-- Dynamically populated -->
+        </tbody>
+      </table>
+
+      <h4 style="font-size: 11pt; font-weight: bold; margin-top: 20px; margin-bottom: 8px;">B. STRUKTUR KURIKULUM & ALOKASI WAKTU</h4>
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align: center; width: 5%;">No</th>
+            <th>Mata Pelajaran</th>
+            <th style="text-align: center;">Intrakurikuler</th>
+            <th style="text-align: center;">Kokurikuler (P5)</th>
+            <th style="text-align: center;">Total JP/Minggu</th>
+          </tr>
+        </thead>
+        <tbody id="print-kurikulum-body">
+          <!-- Dynamically populated -->
+        </tbody>
+      </table>
+
+      <div style="margin-top: 35px; width: 100%;">
+        <div style="text-align: right; margin-bottom: 25px;">
+          Ditetapkan di : <span id="print-titimangsa-kota">Kota Pelajar</span><br>
+          Pada Tanggal  : <span id="print-titimangsa-tgl">13 Juli 2026</span>
+        </div>
+        <table style="width: 100%; border: none;">
+          <tr style="border: none;">
+            <td style="border: none; text-align: center; width: 50%;">
+              Mengetahui,<br><strong>Kepala <span id="print-ttd-sekolah-1">SMP Nusantara</span></strong><br><br><br><br>
+              <strong><u id="print-ttd-ks-nama">Eko Puji, S.Pd., M.Pd.</u></strong><br>
+              NIP. <span id="print-ttd-ks-nip">19780512 200312 1 002</span>
+            </td>
+            <td style="border: none; text-align: center; width: 50%;">
+              Penyusun,<br><strong>Wakil Kepala Sekolah Bidang Kurikulum</strong><br><br><br><br>
+              <strong><u id="print-ttd-waka-nama">Eko Puji, S.Pd.</u></strong><br>
+              NIP. <span id="print-ttd-waka-nip">19850214 200903 1 004</span>
+            </td>
+          </tr>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- CSP-SAFE VANILLA JAVASCRIPT LOGIC (ZERO EVAL, 100% BULLETPROOF) -->
+  <script>
+    const defaultData = {
+      sekolah: {
+        nama: 'SMP Nusantara',
+        jenjang: 'SMP',
+        fase: 'Fase D (Kelas VII, VIII, IX)',
+        tahunPelajaran: '2026/2027',
+        semesterAktif: '1',
+        durasiPerJP: 40,
+        npsn: '20109988',
+        kurikulumPendekatan: 'Kurikulum Merdeka (Pendekatan Deep Learning: Mindful, Meaningful, & Joyful)'
+      },
+      pejabat: {
+        kepalaSekolahNama: 'Eko Puji, S.Pd., M.Pd.',
+        kepalaSekolahNIP: '19780512 200312 1 002',
+        wakaKurikulumNama: 'Eko Puji, S.Pd.',
+        wakaKurikulumNIP: '19850214 200903 1 004',
+        kotaPenetapan: 'Kota Pelajar',
+        tanggalDokumen: '13 Juli 2026'
+      },
+      rombelList: [
+        { id: 'R1', namaKelas: 'VII-A', tingkat: 'VII', programKeahlian: 'Umum (Fase D)', waliKelasGuruId: 2, jmlL: 16, jmlP: 16 },
+        { id: 'R2', namaKelas: 'VII-B', tingkat: 'VII', programKeahlian: 'Umum (Fase D)', waliKelasGuruId: 7, jmlL: 15, jmlP: 17 },
+        { id: 'R3', namaKelas: 'VII-C', tingkat: 'VII', programKeahlian: 'Umum (Fase D)', waliKelasGuruId: 10, jmlL: 16, jmlP: 15 },
+        { id: 'R4', namaKelas: 'VIII-A', tingkat: 'VIII', programKeahlian: 'Umum (Fase D)', waliKelasGuruId: 4, jmlL: 17, jmlP: 15 },
+        { id: 'R5', namaKelas: 'VIII-B', tingkat: 'VIII', programKeahlian: 'Umum (Fase D)', waliKelasGuruId: 5, jmlL: 14, jmlP: 18 },
+        { id: 'R6', namaKelas: 'IX-A', tingkat: 'IX', programKeahlian: 'Umum (Fase D)', waliKelasGuruId: 6, jmlL: 16, jmlP: 16 }
+      ],
+      guruList: [
+        { id: 1, nama: 'Eko Puji, S.Pd.', nip: '19850214 200903 1 004', mapel: 'Bahasa Indonesia', jamVII: 6, jamVIII: 6, jamIX: 6, tugasTambahan: 'Waka Kurikulum' },
+        { id: 2, nama: 'Ahmad Dahlan, S.Pd.I', nip: '19800411 200604 1 015', mapel: 'Pendidikan Agama & Budi Pekerti', jamVII: 3, jamVIII: 3, jamIX: 3, tugasTambahan: 'Wali Kelas' },
+        { id: 3, nama: 'Siti Aminah, S.Pd.', nip: '19830105 200801 2 008', mapel: 'Pendidikan Pancasila', jamVII: 2, jamVIII: 2, jamIX: 2, tugasTambahan: 'Pembina OSIS' },
+        { id: 4, nama: 'Budi Santoso, M.Pd.', nip: '19790320 200501 1 007', mapel: 'Matematika', jamVII: 5, jamVIII: 5, jamIX: 5, tugasTambahan: 'Wali Kelas' },
+        { id: 5, nama: 'Dewi Lestari, S.Si.', nip: '19860714 201001 2 021', mapel: 'Ilmu Pengetahuan Alam (IPA)', jamVII: 5, jamVIII: 5, jamIX: 5, tugasTambahan: 'Wali Kelas' },
+        { id: 6, nama: 'Hendra Gunawan, S.Pd.', nip: '19821109 200902 1 003', mapel: 'Ilmu Pengetahuan Sosial (IPS)', jamVII: 4, jamVIII: 4, jamIX: 4, tugasTambahan: 'Wali Kelas' },
+        { id: 7, nama: 'Rini Astuti, M.Pd.', nip: '19880925 201101 2 018', mapel: 'Bahasa Inggris', jamVII: 4, jamVIII: 4, jamIX: 4, tugasTambahan: 'Wali Kelas' },
+        { id: 8, nama: 'Bambang Pamungkas, S.Pd.', nip: '19900215 201402 1 004', mapel: 'PJOK', jamVII: 3, jamVIII: 3, jamIX: 3, tugasTambahan: 'Guru Piket' },
+        { id: 9, nama: 'Irfan Hakim, S.Kom.', nip: '19920408 201503 1 009', mapel: 'Informatika', jamVII: 2, jamVIII: 2, jamIX: 2, tugasTambahan: 'Kepala Lab' },
+        { id: 10, nama: 'Sri Wahyuni, S.Sn.', nip: '19870630 201201 2 014', mapel: 'Seni Budaya & Prakarya', jamVII: 2, jamVIII: 2, jamIX: 2, tugasTambahan: 'Wali Kelas' },
+        { id: 11, nama: 'Supriyadi, S.Pd.', nip: '19841212 201001 1 022', mapel: 'Bahasa Daerah (Mulok)', jamVII: 2, jamVIII: 2, jamIX: 2, tugasTambahan: 'Guru Piket' }
+      ],
+      strukturKurikulum: [
+        { kode: 'MP-01', mapel: 'Pendidikan Agama dan Budi Pekerti', intra: 2, koku: 1, kktp: 75, cp: 'Memahami nilai akidah akhlak dan pengamalan ibadah praktis' },
+        { kode: 'MP-02', mapel: 'Pendidikan Pancasila', intra: 2, koku: 1, kktp: 75, cp: 'Menganalisis penerapan sila Pancasila dan norma hukum negara' },
+        { kode: 'MP-03', mapel: 'Bahasa Indonesia', intra: 5, koku: 1, kktp: 75, cp: 'Membaca kritis, menulis teks laporan hasil observasi dan narasi' },
+        { kode: 'MP-04', mapel: 'Matematika', intra: 4, koku: 1, kktp: 72, cp: 'Operasi bilangan rasional, aljabar linier, dan konsep geometri datar' },
+        { kode: 'MP-05', mapel: 'Ilmu Pengetahuan Alam (IPA)', intra: 4, koku: 1, kktp: 72, cp: 'Hakikat sains, metode ilmiah, organisasi sel kehidupan, dan zat' },
+        { kode: 'MP-06', mapel: 'Ilmu Pengetahuan Sosial (IPS)', intra: 3, koku: 1, kktp: 73, cp: 'Konektivitas keruangan, aktivitas ekonomi, dan sejarah lokal' },
+        { kode: 'MP-07', mapel: 'Bahasa Inggris', intra: 3, koku: 1, kktp: 70, cp: 'Mengidentifikasi teks interpersonal dan deskriptif sederhana' },
+        { kode: 'MP-08', mapel: 'PJOK', intra: 2, koku: 1, kktp: 75, cp: 'Kebugaran jasmani, gerak spesifik atletik dan permainan bola' },
+        { kode: 'MP-09', mapel: 'Informatika', intra: 2, koku: 0, kktp: 75, cp: 'Berpikir komputasional, literasi digital, dan sistem operasi' },
+        { kode: 'MP-10', mapel: 'Seni dan Budaya / Prakarya', intra: 2, koku: 0, kktp: 75, cp: 'Eksplorasi ragam hias tradisional dan berkarya kerajinan lokal' },
+        { kode: 'MP-11', mapel: 'Muatan Lokal (Bahasa Daerah)', intra: 2, koku: 0, kktp: 75, cp: 'Unggah-ungguh basa, tembang macapat, dan cerita rakyat daerah' }
+      ],
+      // Sample schedule slots per rombel
+      jadwalSlots: [
+        // Kelas VII-A
+        { rombel: 'VII-A', hari: 'Senin', jamKe: 1, mapel: 'Bahasa Indonesia', guruId: 1 },
+        { rombel: 'VII-A', hari: 'Senin', jamKe: 2, mapel: 'Bahasa Indonesia', guruId: 1 },
+        { rombel: 'VII-A', hari: 'Senin', jamKe: 3, mapel: 'Pendidikan Agama & Budi Pekerti', guruId: 2 },
+        { rombel: 'VII-A', hari: 'Senin', jamKe: 4, mapel: 'Pendidikan Agama & Budi Pekerti', guruId: 2 },
+        { rombel: 'VII-A', hari: 'Selasa', jamKe: 1, mapel: 'Ilmu Pengetahuan Alam (IPA)', guruId: 5 },
+        { rombel: 'VII-A', hari: 'Selasa', jamKe: 2, mapel: 'Ilmu Pengetahuan Alam (IPA)', guruId: 5 },
+        { rombel: 'VII-A', hari: 'Selasa', jamKe: 3, mapel: 'Matematika', guruId: 4 },
+        { rombel: 'VII-A', hari: 'Selasa', jamKe: 4, mapel: 'Matematika', guruId: 4 },
+        // Kelas VII-B
+        { rombel: 'VII-B', hari: 'Senin', jamKe: 1, mapel: 'Matematika', guruId: 4 },
+        { rombel: 'VII-B', hari: 'Senin', jamKe: 2, mapel: 'Matematika', guruId: 4 },
+        { rombel: 'VII-B', hari: 'Senin', jamKe: 3, mapel: 'Bahasa Inggris', guruId: 7 },
+        { rombel: 'VII-B', hari: 'Senin', jamKe: 4, mapel: 'Bahasa Inggris', guruId: 7 },
+        { rombel: 'VII-B', hari: 'Selasa', jamKe: 1, mapel: 'Bahasa Indonesia', guruId: 1 },
+        { rombel: 'VII-B', hari: 'Selasa', jamKe: 2, mapel: 'Bahasa Indonesia', guruId: 1 }
+      ],
+      kbmMonitoringHariIni: [
+        { rombel: 'VII-A', mapel: 'Bahasa Indonesia', guru: 'Eko Puji, S.Pd.', jam: '07:40 - 09:00', status: 'HADIR', keterangan: 'KBM Tuntas Sesuai Modul Ajar' },
+        { rombel: 'VII-B', mapel: 'IPA', guru: 'Dewi Lestari, S.Si.', jam: '07:40 - 09:00', status: 'HADIR', keterangan: 'Praktikum Pengamatan Mikroskop' },
+        { rombel: 'VIII-A', mapel: 'Matematika', guru: 'Budi Santoso, M.Pd.', jam: '07:40 - 09:00', status: 'HADIR', keterangan: 'Latihan Soal Aljabar' },
+        { rombel: 'IX-A', mapel: 'IPS', guru: 'Hendra Gunawan, S.Pd.', jam: '07:40 - 09:00', status: 'TUGAS_LUAR', keterangan: 'MGMP Kabupaten (Didampingi Guru Piket)' }
+      ]
+    };
+
+    let appState = JSON.parse(JSON.stringify(defaultData));
+
+    const moduleCatalog = [
+      { id: 1, title: 'Program Kerja Tahunan Waka Kurikulum' },
+      { id: 2, title: 'Rencana Kerja Tahunan Bulan ke Bulan' },
+      { id: 3, title: 'Rencana Kerja Semester (I & II)' },
+      { id: 4, title: 'Kalender Pendidikan Sekolah' },
+      { id: 5, title: 'Analisis Kalender & Jam Efektif (MEP)' },
+      { id: 6, title: 'Jadwal Kegiatan Akademik Sekolah' },
+      { id: 7, title: 'Jadwal Pelajaran Mingguan Hakiki' },
+      { id: 8, title: 'Pembagian Tugas Mengajar Guru' },
+      { id: 9, title: 'Struktur Kurikulum Merdeka (Fase D)' },
+      { id: 10, title: 'Pengaturan Beban Belajar Peserta Didik' },
+      { id: 11, title: 'Pengaturan Beban Kerja & Ekuivalensi Guru' },
+      { id: 12, title: 'Program Pembelajaran Deep Learning' },
+      { id: 13, title: 'Program Asesmen & Standar KKTP' },
+      { id: 14, title: 'Program Remedial & Pengayaan' },
+      { id: 15, title: 'Program Supervisi Akademik' },
+      { id: 16, title: 'Program Monitoring Pelaksanaan KBM' },
+      { id: 17, title: 'Program Pengembangan Kompetensi Guru' },
+      { id: 18, title: 'Program Komunitas Belajar (Kombel)' },
+      { id: 19, title: 'Program Rapat Koordinasi Kurikulum' },
+      { id: 20, title: 'Program Persiapan Asesmen / Ujian Sekolah' },
+      { id: 21, title: 'Program Pengolahan Nilai & Rapor' },
+      { id: 22, title: 'Program Kenaikan Kelas (Fase D)' },
+      { id: 23, title: 'Program Kelulusan (Kelas IX)' },
+      { id: 24, title: 'Program Pembagian Rapor & Refleksi' },
+      { id: 25, title: 'Standar Administrasi Perangkat Guru' },
+      { id: 26, title: 'Ceklis Monitoring Administrasi Guru' },
+      { id: 27, title: 'Instrumen Monitoring Pembelajaran Kelas' },
+      { id: 28, title: 'Instrumen Supervisi Akademik' },
+      { id: 29, title: 'Instrumen Evaluasi Pelaksanaan Kurikulum' },
+      { id: 30, title: 'Format Tindak Lanjut Hasil Supervisi' },
+      { id: 31, title: 'Format Rekap Kehadiran & KBM Guru' },
+      { id: 32, title: 'Format Rekap Perangkat Ajar Guru' },
+      { id: 33, title: 'Format Laporan Pelaksanaan Program' },
+      { id: 34, title: 'Format Evaluasi Program Kerja' },
+      { id: 35, title: 'Kerangka Laporan Akhir Tahun Waka' },
+      { id: 36, title: 'Rencana Tindak Lanjut & Lembar Pengesahan' }
+    ];
+
+    const tabTitles = {
+      dashboard: 'Dashboard & Ringkasan Status',
+      sekolah: '1. Profil Satuan Pendidikan & Semester',
+      rombel: '2. Rombongan Belajar, Jurusan & Wali Kelas',
+      guru: '3. Tenaga Pendidik & Beban Kerja (24-40 JP)',
+      kurikulum: '4. Struktur Kurikulum, KKTP & Capaian Belajar',
+      kaldik: '5. Kalender Pendidikan & Minggu Efektif',
+      jadwal: '6. Matriks Jadwal Pelajaran & Cek Bentrok',
+      monitoring: '7. Monitoring KBM & Ceklis Guru',
+      supervisi: '8. Matriks Supervisi Akademik',
+      modul36: 'Koleksi 36 Modul Perangkat Kurikulum',
+      preview: 'Pratinjau Dokumen Naskah Cetak',
+      export: 'Pusat Ekspor Dokumen (.DOCX, PDF & Excel)'
+    };
+
+    function openSidebar() {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.remove('hidden');
+    }
+
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-overlay').classList.add('hidden');
+    }
+
+    function setTab(tabName) {
+      closeSidebar();
+      const mainEl = document.querySelector('main');
+      if (mainEl) mainEl.scrollTop = 0;
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.add('hidden'));
+      const activePane = document.getElementById('tab-' + tabName);
+      if (activePane) activePane.classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('bg-blue-600', 'text-white', 'font-semibold');
+        btn.classList.add('text-slate-300');
+      });
+
+      const activeNav = document.getElementById('nav-' + tabName);
+      if (activeNav) {
+        activeNav.classList.add('bg-blue-600', 'text-white', 'font-semibold');
+        activeNav.classList.remove('text-slate-300');
+      }
+
+      const titleEl = document.getElementById('header-tab-title');
+      if (titleEl) titleEl.textContent = tabTitles[tabName] || 'Modul Kurikulum';
+    }
+
+    // =========================================================================
+    // LOGIC: ROMBEL & SINKRONISASI WALI KELAS (+2 JP)
+    // =========================================================================
+    function syncWaliKelasToTeachers() {
+      // Buat set ID guru yang saat ini menjadi wali kelas di rombel
+      const assignedWaliGuruIds = new Set();
+      appState.rombelList.forEach(r => {
+        if (r.waliKelasGuruId && Number(r.waliKelasGuruId) > 0) {
+          assignedWaliGuruIds.add(Number(r.waliKelasGuruId));
+        }
+      });
+
+      // Update daftar guru: jika terdaftar sbg wali kelas dan tugasnya belum terdata, sinkronkan
+      appState.guruList.forEach(g => {
+        const isWali = assignedWaliGuruIds.has(Number(g.id));
+        if (isWali && g.tugasTambahan !== 'Wali Kelas' && g.tugasTambahan !== 'Waka Kurikulum') {
+          g.tugasTambahan = 'Wali Kelas';
+        }
+      });
+    }
+
+    function renderRombel() {
+      const tbody = document.getElementById('rombel-table-body');
+      const rombelSelect = document.getElementById('jadwal-rombel-select');
+      if (!tbody) return;
+
+      tbody.innerHTML = '';
+      if (rombelSelect) rombelSelect.innerHTML = '';
+
+      let totalL = 0;
+      let totalP = 0;
+
+      appState.rombelList.forEach((r, idx) => {
+        totalL += Number(r.jmlL) || 0;
+        totalP += Number(r.jmlP) || 0;
+        const total = (Number(r.jmlL) || 0) + (Number(r.jmlP) || 0);
+
+        // Options guru untuk dropdown wali kelas
+        let teacherOptions = `<option value="0">-- Belum Ditetapkan --</option>`;
+        appState.guruList.forEach(g => {
+          const selected = Number(r.waliKelasGuruId) === Number(g.id) ? 'selected' : '';
+          teacherOptions += `<option value="${g.id}" ${selected}>${escapeHtml(g.nama)} (${escapeHtml(g.mapel)})</option>`;
+        });
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70 transition';
+        tr.innerHTML = `
+          <td class="p-2.5 text-center text-slate-400 font-medium">${idx + 1}</td>
+          <td class="p-2.5">
+            <input type="text" value="${escapeHtml(r.namaKelas)}" onchange="updateRombel(${idx}, 'namaKelas', this.value)" class="w-full font-bold px-2 py-1 border border-slate-200 rounded text-xs text-blue-700">
+          </td>
+          <td class="p-2.5 text-center">
+            <select onchange="updateRombel(${idx}, 'tingkat', this.value)" class="text-xs px-2 py-1 border border-slate-200 rounded bg-white">
+              <option value="VII" ${r.tingkat === 'VII' ? 'selected' : ''}>VII</option>
+              <option value="VIII" ${r.tingkat === 'VIII' ? 'selected' : ''}>VIII</option>
+              <option value="IX" ${r.tingkat === 'IX' ? 'selected' : ''}>IX</option>
+            </select>
+          </td>
+          <td class="p-2.5">
+            <input type="text" value="${escapeHtml(r.programKeahlian)}" onchange="updateRombel(${idx}, 'programKeahlian', this.value)" class="w-full px-2 py-1 border border-slate-200 rounded text-xs">
+          </td>
+          <td class="p-2.5">
+            <select onchange="updateRombelWali(${idx}, this.value)" class="text-xs px-2 py-1 border border-slate-200 rounded bg-white w-full font-semibold text-slate-800">
+              ${teacherOptions}
+            </select>
+          </td>
+          <td class="p-2.5 text-center">
+            <input type="number" min="0" value="${r.jmlL}" onchange="updateRombel(${idx}, 'jmlL', Number(this.value))" class="w-14 text-center px-1 py-1 border border-slate-200 rounded text-xs">
+          </td>
+          <td class="p-2.5 text-center">
+            <input type="number" min="0" value="${r.jmlP}" onchange="updateRombel(${idx}, 'jmlP', Number(this.value))" class="w-14 text-center px-1 py-1 border border-slate-200 rounded text-xs">
+          </td>
+          <td class="p-2.5 text-center font-bold text-slate-900">${total}</td>
+          <td class="p-2.5 text-center">
+            <button onclick="removeRombelRow(${idx})" class="text-slate-400 hover:text-rose-600 transition p-1" title="Hapus">✕</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+
+        // Populate Jadwal Rombel Dropdown
+        if (rombelSelect) {
+          const opt = document.createElement('option');
+          opt.value = r.namaKelas;
+          opt.textContent = `Kelas ${r.namaKelas} (${r.tingkat})`;
+          rombelSelect.appendChild(opt);
+        }
+      });
+
+      document.getElementById('tot-siswa-l').textContent = totalL;
+      document.getElementById('tot-siswa-p').textContent = totalP;
+      document.getElementById('tot-siswa-all').textContent = (totalL + totalP) + ' Siswa';
+      document.getElementById('dash-rombel-count').textContent = appState.rombelList.length + ' Rombel';
+    }
+
+    function updateRombel(idx, field, value) {
+      appState.rombelList[idx][field] = value;
+      renderRombel();
+    }
+
+    function updateRombelWali(idx, guruId) {
+      const oldGuruId = appState.rombelList[idx].waliKelasGuruId;
+      appState.rombelList[idx].waliKelasGuruId = Number(guruId);
+
+      // Re-sinkronkan beban jam guru (+2 JP)
+      syncWaliKelasToTeachers();
+      renderTeachers();
+      renderRombel();
+    }
+
+    function addRombelRow() {
+      const nextNum = appState.rombelList.length + 1;
+      appState.rombelList.push({
+        id: 'R' + Date.now(),
+        namaKelas: 'VII-Baru',
+        tingkat: 'VII',
+        programKeahlian: 'Umum (Fase D)',
+        waliKelasGuruId: 0,
+        jmlL: 16,
+        jmlP: 16
+      });
+      renderRombel();
+    }
+
+    function removeRombelRow(idx) {
+      if (appState.rombelList.length > 1) {
+        appState.rombelList.splice(idx, 1);
+        syncWaliKelasToTeachers();
+        renderTeachers();
+        renderRombel();
+      } else {
+        alert('Minimal harus ada 1 rombongan belajar!');
+      }
+    }
+
+    // =========================================================================
+    // LOGIC: BEBAN MENGAJAR GURU (24-40 JP)
+    // =========================================================================
+    function getTugasJam(tugas) {
+      switch (tugas) {
+        case 'Waka Kurikulum': return 12;
+        case 'Wali Kelas': return 2;
+        case 'Kepala Lab': return 2;
+        case 'Kepala Perpustakaan': return 2;
+        case 'Pembina OSIS': return 2;
+        case 'Guru Piket': return 1;
+        default: return 0;
+      }
+    }
+
+    function calculateTotalJP(guru) {
+      const tatapMuka = (Number(guru.jamVII) || 0) + (Number(guru.jamVIII) || 0) + (Number(guru.jamIX) || 0);
+      const tugas = getTugasJam(guru.tugasTambahan);
+      return tatapMuka + tugas;
+    }
+
+    function renderTeachers() {
+      const tbody = document.getElementById('guru-table-body');
+      const prevBody = document.getElementById('preview-guru-body');
+      const printBody = document.getElementById('print-guru-body');
+      const supervisiBody = document.getElementById('supervisi-table-body');
+
+      if (!tbody) return;
+
+      tbody.innerHTML = '';
+      if (prevBody) prevBody.innerHTML = '';
+      if (printBody) printBody.innerHTML = '';
+      if (supervisiBody) supervisiBody.innerHTML = '';
+
+      let certifiedCount = 0;
+
+      appState.guruList.forEach((g, idx) => {
+        const total = calculateTotalJP(g);
+        const isCert = total >= 24;
+        if (isCert) certifiedCount++;
+
+        // Main Editor Row
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70 transition';
+        tr.innerHTML = `
+          <td class="p-2.5 text-center text-slate-400 font-medium">${idx + 1}</td>
+          <td class="p-2.5">
+            <input type="text" value="${escapeHtml(g.nama)}" onchange="updateTeacher(${idx}, 'nama', this.value)" class="w-full font-semibold px-2 py-1 border border-slate-200 rounded text-xs">
+            <input type="text" value="${escapeHtml(g.nip)}" onchange="updateTeacher(${idx}, 'nip', this.value)" placeholder="NIP/NUPTK" class="w-full text-[11px] text-slate-500 px-2 py-0.5 border border-slate-100 rounded mt-1">
+          </td>
+          <td class="p-2.5">
+            <input type="text" value="${escapeHtml(g.mapel)}" onchange="updateTeacher(${idx}, 'mapel', this.value)" class="w-full px-2 py-1 border border-slate-200 rounded text-xs">
+          </td>
+          <td class="p-2.5 text-center">
+            <input type="number" min="0" value="${g.jamVII}" onchange="updateTeacher(${idx}, 'jamVII', Number(this.value))" class="w-12 text-center px-1 py-1 border border-slate-200 rounded text-xs font-semibold">
+          </td>
+          <td class="p-2.5 text-center">
+            <input type="number" min="0" value="${g.jamVIII}" onchange="updateTeacher(${idx}, 'jamVIII', Number(this.value))" class="w-12 text-center px-1 py-1 border border-slate-200 rounded text-xs font-semibold">
+          </td>
+          <td class="p-2.5 text-center">
+            <input type="number" min="0" value="${g.jamIX}" onchange="updateTeacher(${idx}, 'jamIX', Number(this.value))" class="w-12 text-center px-1 py-1 border border-slate-200 rounded text-xs font-semibold">
+          </td>
+          <td class="p-2.5">
+            <select onchange="updateTeacher(${idx}, 'tugasTambahan', this.value)" class="text-xs px-2 py-1 border border-slate-200 rounded bg-white w-full">
+              <option value="Tidak Ada" ${g.tugasTambahan === 'Tidak Ada' ? 'selected' : ''}>Tidak Ada (0 JP)</option>
+              <option value="Waka Kurikulum" ${g.tugasTambahan === 'Waka Kurikulum' ? 'selected' : ''}>Waka Kurikulum (12 JP)</option>
+              <option value="Wali Kelas" ${g.tugasTambahan === 'Wali Kelas' ? 'selected' : ''}>Wali Kelas (2 JP)</option>
+              <option value="Kepala Lab" ${g.tugasTambahan === 'Kepala Lab' ? 'selected' : ''}>Kepala Lab (2 JP)</option>
+              <option value="Kepala Perpustakaan" ${g.tugasTambahan === 'Kepala Perpustakaan' ? 'selected' : ''}>Kepala Perpustakaan (2 JP)</option>
+              <option value="Pembina OSIS" ${g.tugasTambahan === 'Pembina OSIS' ? 'selected' : ''}>Pembina OSIS (2 JP)</option>
+              <option value="Guru Piket" ${g.tugasTambahan === 'Guru Piket' ? 'selected' : ''}>Guru Piket (1 JP)</option>
+            </select>
+          </td>
+          <td class="p-2.5 text-center font-bold text-xs ${isCert ? 'text-slate-900' : 'text-rose-700'}">
+            ${total} JP
+          </td>
+          <td class="p-2.5 text-center">
+            <span class="inline-block ${isCert ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'} border text-[10px] font-semibold px-2 py-0.5 rounded">
+              ${isCert ? 'Memenuhi' : 'Kurang Jam'}
+            </span>
+          </td>
+          <td class="p-2.5 text-center">
+            <button onclick="removeTeacherRow(${idx})" class="text-slate-400 hover:text-rose-600 transition p-1" title="Hapus">✕</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+
+        // Preview Row
+        if (prevBody) {
+          const ptr = document.createElement('tr');
+          ptr.innerHTML = `
+            <td class="border border-slate-400 p-1.5 text-center">${idx + 1}</td>
+            <td class="border border-slate-400 p-1.5"><strong>${escapeHtml(g.nama)}</strong><br><span class="text-[10px] text-slate-500">NIP. ${escapeHtml(g.nip)}</span></td>
+            <td class="border border-slate-400 p-1.5">${escapeHtml(g.mapel)}</td>
+            <td class="border border-slate-400 p-1.5 text-center">${g.jamVII}</td>
+            <td class="border border-slate-400 p-1.5 text-center">${g.jamVIII}</td>
+            <td class="border border-slate-400 p-1.5 text-center">${g.jamIX}</td>
+            <td class="border border-slate-400 p-1.5">${escapeHtml(g.tugasTambahan)}</td>
+            <td class="border border-slate-400 p-1.5 text-center font-bold">${total} JP</td>
+          `;
+          prevBody.appendChild(ptr);
+        }
+
+        // Print Row
+        if (printBody) {
+          const printTr = document.createElement('tr');
+          printTr.innerHTML = `
+            <td style="text-align: center;">${idx + 1}</td>
+            <td><strong>${escapeHtml(g.nama)}</strong><br><small>NIP. ${escapeHtml(g.nip)}</small></td>
+            <td>${escapeHtml(g.mapel)}</td>
+            <td style="text-align: center;">${g.jamVII}</td>
+            <td style="text-align: center;">${g.jamVIII}</td>
+            <td style="text-align: center;">${g.jamIX}</td>
+            <td>${escapeHtml(g.tugasTambahan)}</td>
+            <td style="text-align: center; font-weight: bold;">${total} JP</td>
+          `;
+          printBody.appendChild(printTr);
+        }
+
+        // Supervisi Row
+        if (supervisiBody) {
+          const str = document.createElement('tr');
+          str.className = 'hover:bg-slate-50/70';
+          const fokus = idx % 3 === 0 ? '<span class="text-blue-700 font-medium">Mindful & Meaningful Learning</span>' :
+                        idx % 3 === 1 ? '<span class="text-amber-700 font-medium">Asesmen Formatif Otentik</span>' :
+                        '<span class="text-emerald-700 font-medium">Joyful Learning & HOTS</span>';
+          str.innerHTML = `
+            <td class="p-2.5 text-center text-slate-400">${idx + 1}</td>
+            <td class="p-2.5 font-semibold text-slate-900">${escapeHtml(g.nama)}</td>
+            <td class="p-2.5">${escapeHtml(g.mapel)}</td>
+            <td class="p-2.5 text-slate-600">Fase D (VII/VIII/IX)</td>
+            <td class="p-2.5 font-medium text-slate-800">September 2026</td>
+            <td class="p-2.5 font-medium text-slate-800">Februari 2027</td>
+            <td class="p-2.5">${fokus}</td>
+          `;
+          supervisiBody.appendChild(str);
+        }
+      });
+
+      // Update Dashboard Counters
+      const totalTeachers = appState.guruList.length;
+      document.getElementById('dash-sertif-count').textContent = certifiedCount + ' / ' + totalTeachers;
+      const badgeEl = document.getElementById('dash-sertif-badge');
+      if (certifiedCount === totalTeachers) {
+        badgeEl.textContent = 'Semua Tuntas';
+        badgeEl.className = 'text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded';
+      } else {
+        badgeEl.textContent = (totalTeachers - certifiedCount) + ' Belum';
+        badgeEl.className = 'text-[11px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded';
+      }
+    }
+
+    function updateTeacher(index, field, value) {
+      appState.guruList[index][field] = value;
+      renderTeachers();
+    }
+
+    function addTeacherRow() {
+      appState.guruList.push({
+        id: Date.now(),
+        nama: 'Nama Guru, S.Pd.',
+        nip: '-',
+        mapel: 'Mata Pelajaran',
+        jamVII: 4,
+        jamVIII: 4,
+        jamIX: 4,
+        tugasTambahan: 'Tidak Ada'
+      });
+      renderTeachers();
+      renderRombel();
+    }
+
+    function removeTeacherRow(index) {
+      if (appState.guruList.length > 1) {
+        appState.guruList.splice(index, 1);
+        renderTeachers();
+        renderRombel();
+      } else {
+        alert('Minimal harus ada 1 data guru!');
+      }
+    }
+
+    // =========================================================================
+    // LOGIC: STRUKTUR KURIKULUM & KKTP
+    // =========================================================================
+    function renderKurikulum() {
+      const tbody = document.getElementById('kurikulum-table-body');
+      const printBody = document.getElementById('print-kurikulum-body');
+      if (!tbody) return;
+
+      tbody.innerHTML = '';
+      if (printBody) printBody.innerHTML = '';
+
+      let totIntra = 0;
+      let totKoku = 0;
+
+      appState.strukturKurikulum.forEach((item, idx) => {
+        totIntra += Number(item.intra) || 0;
+        totKoku += Number(item.koku) || 0;
+        const total = (Number(item.intra) || 0) + (Number(item.koku) || 0);
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70';
+        tr.innerHTML = `
+          <td class="p-2.5 text-center text-slate-400">${idx + 1}</td>
+          <td class="p-2.5 text-center font-mono text-[11px] font-semibold text-blue-700 bg-blue-50/50 rounded">${escapeHtml(item.kode || 'MP-' + (idx+1))}</td>
+          <td class="p-2.5 font-medium text-slate-800">
+            <input type="text" value="${escapeHtml(item.mapel)}" onchange="updateKurikulum(${idx}, 'mapel', this.value)" class="w-full px-2 py-1 border border-slate-200 rounded text-xs font-semibold">
+          </td>
+          <td class="p-2.5 text-center">
+            <input type="number" min="0" value="${item.intra}" onchange="updateKurikulum(${idx}, 'intra', Number(this.value))" class="w-16 text-center px-2 py-1 border border-slate-200 rounded font-semibold text-xs">
+          </td>
+          <td class="p-2.5 text-center">
+            <input type="number" min="0" value="${item.koku}" onchange="updateKurikulum(${idx}, 'koku', Number(this.value))" class="w-16 text-center px-2 py-1 border border-slate-200 rounded font-semibold text-xs">
+          </td>
+          <td class="p-2.5 text-center font-bold text-slate-900">${total} JP</td>
+          <td class="p-2.5 text-center">
+            <input type="number" min="50" max="100" value="${item.kktp || 75}" onchange="updateKurikulum(${idx}, 'kktp', Number(this.value))" class="w-14 text-center px-1.5 py-1 border border-slate-200 rounded font-bold text-xs text-blue-700">
+          </td>
+          <td class="p-2.5">
+            <input type="text" value="${escapeHtml(item.cp || '')}" onchange="updateKurikulum(${idx}, 'cp', this.value)" placeholder="Ringkasan Capaian Pembelajaran" class="w-full px-2 py-1 border border-slate-200 rounded text-[11px] text-slate-600">
+          </td>
+        `;
+        tbody.appendChild(tr);
+
+        if (printBody) {
+          const printTr = document.createElement('tr');
+          printTr.innerHTML = `
+            <td style="text-align: center;">${idx + 1}</td>
+            <td>${escapeHtml(item.mapel)}</td>
+            <td style="text-align: center;">${item.intra} JP</td>
+            <td style="text-align: center;">${item.koku} JP</td>
+            <td style="text-align: center; font-weight: bold;">${total} JP</td>
+          `;
+          printBody.appendChild(printTr);
+        }
+      });
+
+      document.getElementById('tot-intra').textContent = totIntra + ' JP';
+      document.getElementById('tot-koku').textContent = totKoku + ' JP';
+      document.getElementById('tot-semua').textContent = (totIntra + totKoku) + ' JP';
+    }
+
+    function updateKurikulum(index, field, value) {
+      appState.strukturKurikulum[index][field] = value;
+      renderKurikulum();
+    }
+
+    // =========================================================================
+    // LOGIC: JADWAL PELAJARAN & SCHEDULE CONFLICT SOLVER (ADAPTASI SIAKAD)
+    // =========================================================================
+    const jamLabels = [
+      { jamKe: 1, waktu: '07:00 - 07:40' },
+      { jamKe: 2, waktu: '07:40 - 08:20' },
+      { jamKe: 3, waktu: '08:20 - 09:00' },
+      { jamKe: 4, waktu: '09:00 - 09:40' },
+      { jamKe: 5, waktu: '10:00 - 10:40' },
+      { jamKe: 6, waktu: '10:40 - 11:20' },
+      { jamKe: 7, waktu: '11:20 - 12:00' },
+      { jamKe: 8, waktu: '12:40 - 13:20' }
+    ];
+
+    const daysList = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat'];
+
+    function detectConflicts() {
+      const collisions = [];
+      const slotMap = new Map(); // key: `${hari}_${jamKe}_${guruId}` -> array of rombel
+
+      appState.jadwalSlots.forEach(slot => {
+        if (!slot.guruId || Number(slot.guruId) === 0) return;
+        const key = `${slot.hari}_JAM_${slot.jamKe}_GURU_${slot.guruId}`;
+        const existing = slotMap.get(key) || [];
+        existing.push(slot.rombel);
+        slotMap.set(key, existing);
+      });
+
+      slotMap.forEach((rombels, key) => {
+        if (rombels.length > 1) {
+          const parts = key.split('_');
+          const hari = parts[0];
+          const jamKe = parts[2];
+          const guruId = Number(parts[4]);
+          const guru = appState.guruList.find(g => Number(g.id) === guruId);
+          collisions.push({
+            hari: hari,
+            jamKe: jamKe,
+            guruNama: guru ? guru.nama : 'Guru',
+            rombels: rombels
+          });
+        }
+      });
+
+      return collisions;
+    }
+
+    function renderJadwal() {
+      const matrixBody = document.getElementById('jadwal-matrix-body');
+      const rombelSelect = document.getElementById('jadwal-rombel-select');
+      const alertBox = document.getElementById('conflict-alert-box');
+      const alertText = document.getElementById('conflict-alert-text');
+      const conflictBadge = document.getElementById('dash-conflict-count');
+      const sbJadwalBadge = document.getElementById('sb-jadwal-badge');
+
+      if (!matrixBody || !rombelSelect) return;
+
+      const activeRombel = rombelSelect.value || (appState.rombelList[0] ? appState.rombelList[0].namaKelas : 'VII-A');
+
+      // Check conflicts globally
+      const conflicts = detectConflicts();
+      if (conflicts.length > 0) {
+        alertBox.className = 'p-3.5 rounded-lg border text-xs flex items-center justify-between bg-rose-50 border-rose-200 text-rose-800';
+        alertText.innerHTML = `<strong>⚠️ Bentrok Terdeteksi (${conflicts.length}):</strong> ${conflicts[0].guruNama} dijadwalkan di ${conflicts[0].rombels.join(' & ')} pada ${conflicts[0].hari} Jam ke-${conflicts[0].jamKe}!`;
+        if (conflictBadge) {
+          conflictBadge.textContent = conflicts.length + ' Bentrok';
+          conflictBadge.className = 'text-2xl font-bold text-rose-700';
+        }
+        if (sbJadwalBadge) {
+          sbJadwalBadge.textContent = conflicts.length + ' Konflik';
+          sbJadwalBadge.className = 'text-[9px] px-1.5 py-0.2 rounded font-bold bg-rose-950 text-rose-400 border border-rose-800';
+        }
+      } else {
+        alertBox.className = 'p-3.5 rounded-lg border text-xs flex items-center justify-between bg-emerald-50 border-emerald-200 text-emerald-800';
+        alertText.innerHTML = `<strong>✓ Bebas Bentrok:</strong> Seluruh guru dan jadwal aman tidak tumpang tindih antar rombel.`;
+        if (conflictBadge) {
+          conflictBadge.textContent = '0 Bentrok';
+          conflictBadge.className = 'text-2xl font-bold text-emerald-700';
+        }
+        if (sbJadwalBadge) {
+          sbJadwalBadge.textContent = '0 Konflik';
+          sbJadwalBadge.className = 'text-[9px] px-1.5 py-0.2 rounded font-bold bg-emerald-950 text-emerald-400 border border-emerald-800';
+        }
+      }
+
+      matrixBody.innerHTML = '';
+
+      jamLabels.forEach(j => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70 border-b border-slate-100';
+
+        let daysHtml = '';
+        daysList.forEach(day => {
+          const slot = appState.jadwalSlots.find(s => s.rombel === activeRombel && s.hari === day && Number(s.jamKe) === j.jamKe);
+          const mapelVal = slot ? slot.mapel : '';
+          const guruVal = slot ? slot.guruId : 0;
+
+          // Build select mapel options
+          let mapelOptions = `<option value="">-- Kosong --</option>`;
+          appState.strukturKurikulum.forEach(m => {
+            mapelOptions += `<option value="${escapeHtml(m.mapel)}" ${mapelVal === m.mapel ? 'selected' : ''}>${escapeHtml(m.mapel)}</option>`;
+          });
+
+          // Build select guru options
+          let guruOptions = `<option value="0">-- Pilih Guru --</option>`;
+          appState.guruList.forEach(g => {
+            guruOptions += `<option value="${g.id}" ${Number(guruVal) === Number(g.id) ? 'selected' : ''}>${escapeHtml(g.nama)}</option>`;
+          });
+
+          daysHtml += `
+            <td class="p-2 border-r border-slate-100">
+              <div class="space-y-1">
+                <select onchange="updateJadwalSlot('${activeRombel}', '${day}', ${j.jamKe}, 'mapel', this.value)" class="w-full text-[11px] font-semibold p-1 border border-slate-200 rounded bg-white">
+                  ${mapelOptions}
+                </select>
+                <select onchange="updateJadwalSlot('${activeRombel}', '${day}', ${j.jamKe}, 'guruId', Number(this.value))" class="w-full text-[10px] text-slate-600 p-0.5 border border-slate-200 rounded bg-white">
+                  ${guruOptions}
+                </select>
+              </div>
+            </td>
+          `;
+        });
+
+        tr.innerHTML = `
+          <td class="p-2 text-center font-bold text-slate-700 bg-slate-50 border-r border-slate-200">${j.jamKe}</td>
+          <td class="p-2 text-center font-mono text-[10px] text-slate-500 border-r border-slate-200">${j.waktu}</td>
+          ${daysHtml}
+        `;
+        matrixBody.appendChild(tr);
+      });
+    }
+
+    function updateJadwalSlot(rombel, hari, jamKe, field, value) {
+      let slot = appState.jadwalSlots.find(s => s.rombel === rombel && s.hari === hari && Number(s.jamKe) === Number(jamKe));
+      if (!slot) {
+        slot = { rombel: rombel, hari: hari, jamKe: Number(jamKe), mapel: '', guruId: 0 };
+        appState.jadwalSlots.push(slot);
+      }
+      slot[field] = value;
+
+      // Auto-assign matching teacher when subject is chosen if possible
+      if (field === 'mapel' && value) {
+        const matchingGuru = appState.guruList.find(g => g.mapel.toLowerCase().includes(value.toLowerCase()) || value.toLowerCase().includes(g.mapel.toLowerCase()));
+        if (matchingGuru && (!slot.guruId || Number(slot.guruId) === 0)) {
+          slot.guruId = matchingGuru.id;
+        }
+      }
+
+      renderJadwal();
+    }
+
+    // =========================================================================
+    // LOGIC: MONITORING KBM & CEKLIS GURU
+    // =========================================================================
+    function renderMonitoring() {
+      const kbmBody = document.getElementById('monitoring-kbm-body');
+      const ceklisBody = document.getElementById('monitoring-ceklis-body');
+      if (!kbmBody || !ceklisBody) return;
+
+      kbmBody.innerHTML = '';
+      appState.kbmMonitoringHariIni.forEach((kbm, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70';
+        tr.innerHTML = `
+          <td class="p-2.5 text-center text-slate-400 font-medium">${idx + 1}</td>
+          <td class="p-2.5 font-bold text-slate-800">${escapeHtml(kbm.guru)}</td>
+          <td class="p-2.5 font-semibold text-blue-700">${escapeHtml(kbm.rombel)}</td>
+          <td class="p-2.5 text-slate-700">${escapeHtml(kbm.mapel)}</td>
+          <td class="p-2.5 font-mono text-[11px] text-slate-600">${escapeHtml(kbm.jam)}</td>
+          <td class="p-2.5">
+            <select onchange="updateKbmStatus(${idx}, this.value)" class="text-xs px-2 py-1 rounded font-semibold border ${kbm.status === 'HADIR' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-amber-50 text-amber-800 border-amber-300'}">
+              <option value="HADIR" ${kbm.status === 'HADIR' ? 'selected' : ''}>Hadir di Kelas</option>
+              <option value="IZIN" ${kbm.status === 'IZIN' ? 'selected' : ''}>Izin Sakit</option>
+              <option value="TUGAS_LUAR" ${kbm.status === 'TUGAS_LUAR' ? 'selected' : ''}>Tugas Dinas Luar</option>
+            </select>
+          </td>
+          <td class="p-2.5 text-slate-500">${escapeHtml(kbm.keterangan)}</td>
+        `;
+        kbmBody.appendChild(tr);
+      });
+
+      ceklisBody.innerHTML = '';
+      appState.guruList.forEach((g, idx) => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/70';
+        tr.innerHTML = `
+          <td class="p-2.5 text-center text-slate-400 font-medium">${idx + 1}</td>
+          <td class="p-2.5 font-bold text-slate-800">${escapeHtml(g.nama)}</td>
+          <td class="p-2.5 text-slate-700">${escapeHtml(g.mapel)}</td>
+          <td class="p-2.5 text-center text-emerald-700 font-bold">✓</td>
+          <td class="p-2.5 text-center text-emerald-700 font-bold">✓</td>
+          <td class="p-2.5 text-center text-emerald-700 font-bold">✓</td>
+          <td class="p-2.5 text-center text-emerald-700 font-bold">✓</td>
+          <td class="p-2.5 text-center">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">LENGKAP</span>
+          </td>
+        `;
+        ceklisBody.appendChild(tr);
+      });
+    }
+
+    function updateKbmStatus(idx, status) {
+      appState.kbmMonitoringHariIni[idx].status = status;
+      renderMonitoring();
+    }
+
+    // =========================================================================
+    // LOGIC: KIOSK LIVE TV LOBI SEKOLAH (ADAPTASI SIAKAD)
+    // =========================================================================
+    let kioskInterval = null;
+
+    function openKioskModal() {
+      const modal = document.getElementById('kiosk-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+
+      document.getElementById('kiosk-sekolah-nama').textContent = appState.sekolah.nama.toUpperCase();
+      renderKioskCards();
+
+      // Start clock
+      updateLiveClock();
+      if (!kioskInterval) {
+        kioskInterval = setInterval(updateLiveClock, 1000);
+      }
+    }
+
+    function closeKioskModal() {
+      const modal = document.getElementById('kiosk-modal');
+      if (modal) modal.classList.add('hidden');
+      if (kioskInterval) {
+        clearInterval(kioskInterval);
+        kioskInterval = null;
+      }
+    }
+
+    function updateLiveClock() {
+      const clockEl = document.getElementById('kiosk-live-clock');
+      const dateEl = document.getElementById('kiosk-live-date');
+      const now = new Date();
+      if (clockEl) {
+        clockEl.textContent = now.toLocaleTimeString('id-ID') + ' WIB';
+      }
+      if (dateEl) {
+        const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        dateEl.textContent = now.toLocaleDateString('id-ID', options);
+      }
+    }
+
+    function renderKioskCards() {
+      const container = document.getElementById('kiosk-cards-container');
+      if (!container) return;
+      container.innerHTML = '';
+
+      appState.rombelList.forEach(r => {
+        // Sample card per rombel
+        const activeKbm = appState.kbmMonitoringHariIni.find(k => k.rombel === r.namaKelas) || {
+          mapel: 'Pendalaman Literasi',
+          guru: 'Eko Puji, S.Pd.',
+          status: 'HADIR'
+        };
+
+        const isHadir = activeKbm.status === 'HADIR';
+        const card = document.createElement('div');
+        card.className = 'bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-3 flex flex-col justify-between hover:border-blue-500/50 transition';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <span class="text-sm font-bold text-white tracking-wide">RUANG ${escapeHtml(r.namaKelas)}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded font-mono font-semibold ${isHadir ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}">
+                ${isHadir ? '✓ HADIR DI KELAS' : '⚠️ GURU PENGGANTI'}
+              </span>
+            </div>
+            <div class="mt-3">
+              <div class="text-lg font-bold text-blue-400">${escapeHtml(activeKbm.mapel)}</div>
+              <div class="text-xs text-slate-300 mt-1 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>${escapeHtml(activeKbm.guru)}</span>
+              </div>
+            </div>
+          </div>
+          <div class="text-[10px] text-slate-500 pt-2 border-t border-slate-800/80 flex items-center justify-between font-mono">
+            <span>Kapasitas: ${r.jmlL + r.jmlP} Murid</span>
+            <span>Jam 08:20 - 09:00</span>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // SYNC & FORM INIT
+    // =========================================================================
+    function syncSchoolProfile() {
+      appState.sekolah.nama = document.getElementById('input-sekolah-nama').value;
+      appState.sekolah.jenjang = document.getElementById('input-sekolah-jenjang').value;
+      appState.sekolah.fase = document.getElementById('input-sekolah-fase').value;
+      appState.sekolah.tahunPelajaran = document.getElementById('input-sekolah-tp').value;
+      appState.sekolah.npsn = document.getElementById('input-sekolah-npsn').value;
+      appState.sekolah.semesterAktif = document.getElementById('input-sekolah-semester').value;
+      appState.sekolah.durasiPerJP = Number(document.getElementById('input-sekolah-durasi').value) || 40;
+      appState.sekolah.kurikulumPendekatan = document.getElementById('input-sekolah-pendekatan').value;
+
+      appState.pejabat.kepalaSekolahNama = document.getElementById('input-pejabat-ks-nama').value;
+      appState.pejabat.kepalaSekolahNIP = document.getElementById('input-pejabat-ks-nip').value;
+      appState.pejabat.wakaKurikulumNama = document.getElementById('input-pejabat-waka-nama').value;
+      appState.pejabat.wakaKurikulumNIP = document.getElementById('input-pejabat-waka-nip').value;
+      appState.pejabat.kotaPenetapan = document.getElementById('input-pejabat-kota').value;
+      appState.pejabat.tanggalDokumen = document.getElementById('input-pejabat-tanggal').value;
+
+      // Update sidebar & header
+      document.getElementById('sb-sekolah-nama').textContent = appState.sekolah.nama;
+      document.getElementById('sb-sekolah-sub').textContent = 'TP ' + appState.sekolah.tahunPelajaran + ' (' + appState.sekolah.fase + ') • Sem ' + appState.sekolah.semesterAktif;
+      document.getElementById('dash-tp-pill').textContent = appState.sekolah.tahunPelajaran;
+      document.getElementById('dash-semester-pill').textContent = appState.sekolah.semesterAktif === '1' ? 'Semester 1 (Ganjil)' : 'Semester 2 (Genap)';
+
+      // Update preview & print text
+      document.querySelectorAll('.render-sekolah-nama').forEach(el => el.textContent = appState.sekolah.nama);
+      document.querySelectorAll('.render-sekolah-tp').forEach(el => el.textContent = appState.sekolah.tahunPelajaran);
+      document.querySelectorAll('.render-sekolah-jenjang').forEach(el => el.textContent = appState.sekolah.jenjang);
+      document.querySelectorAll('.render-sekolah-fase').forEach(el => el.textContent = appState.sekolah.fase);
+      document.querySelectorAll('.render-sekolah-npsn').forEach(el => el.textContent = appState.sekolah.npsn);
+      document.querySelectorAll('.render-sekolah-pendekatan').forEach(el => el.textContent = appState.sekolah.kurikulumPendekatan);
+
+      document.querySelectorAll('.render-pejabat-ks-nama').forEach(el => el.textContent = appState.pejabat.kepalaSekolahNama);
+      document.querySelectorAll('.render-pejabat-ks-nip').forEach(el => el.textContent = appState.pejabat.kepalaSekolahNIP);
+      document.querySelectorAll('.render-pejabat-waka-nama').forEach(el => el.textContent = appState.pejabat.wakaKurikulumNama);
+      document.querySelectorAll('.render-pejabat-waka-nip').forEach(el => el.textContent = appState.pejabat.wakaKurikulumNIP);
+      document.querySelectorAll('.render-pejabat-kota').forEach(el => el.textContent = appState.pejabat.kotaPenetapan);
+      document.querySelectorAll('.render-pejabat-tanggal').forEach(el => el.textContent = appState.pejabat.tanggalDokumen);
+
+      // Print elements
+      document.getElementById('print-sekolah-nama').textContent = appState.sekolah.nama.toUpperCase();
+      document.getElementById('print-sekolah-tp').textContent = appState.sekolah.tahunPelajaran;
+      document.getElementById('print-info-nama').textContent = appState.sekolah.nama;
+      document.getElementById('print-info-fase').textContent = appState.sekolah.jenjang + ' / ' + appState.sekolah.fase;
+      document.getElementById('print-info-pendekatan').textContent = appState.sekolah.kurikulumPendekatan;
+      document.getElementById('print-info-ks').textContent = appState.pejabat.kepalaSekolahNama + ' (NIP. ' + appState.pejabat.kepalaSekolahNIP + ')';
+      document.getElementById('print-info-waka').textContent = appState.pejabat.wakaKurikulumNama + ' (NIP. ' + appState.pejabat.wakaKurikulumNIP + ')';
+      document.getElementById('print-titimangsa-kota').textContent = appState.pejabat.kotaPenetapan;
+      document.getElementById('print-titimangsa-tgl').textContent = appState.pejabat.tanggalDokumen;
+      document.getElementById('print-ttd-sekolah-1').textContent = appState.sekolah.nama;
+      document.getElementById('print-ttd-ks-nama').textContent = appState.pejabat.kepalaSekolahNama;
+      document.getElementById('print-ttd-ks-nip').textContent = appState.pejabat.kepalaSekolahNIP;
+      document.getElementById('print-ttd-waka-nama').textContent = appState.pejabat.wakaKurikulumNama;
+      document.getElementById('print-ttd-waka-nip').textContent = appState.pejabat.wakaKurikulumNIP;
+    }
+
+    function initFormInputs() {
+      document.getElementById('input-sekolah-nama').value = appState.sekolah.nama;
+      document.getElementById('input-sekolah-jenjang').value = appState.sekolah.jenjang;
+      document.getElementById('input-sekolah-fase').value = appState.sekolah.fase;
+      document.getElementById('input-sekolah-tp').value = appState.sekolah.tahunPelajaran;
+      document.getElementById('input-sekolah-npsn').value = appState.sekolah.npsn;
+      document.getElementById('input-sekolah-semester').value = appState.sekolah.semesterAktif || '1';
+      document.getElementById('input-sekolah-durasi').value = appState.sekolah.durasiPerJP || 40;
+      document.getElementById('input-sekolah-pendekatan').value = appState.sekolah.kurikulumPendekatan;
+
+      document.getElementById('input-pejabat-ks-nama').value = appState.pejabat.kepalaSekolahNama;
+      document.getElementById('input-pejabat-ks-nip').value = appState.pejabat.kepalaSekolahNIP;
+      document.getElementById('input-pejabat-waka-nama').value = appState.pejabat.wakaKurikulumNama;
+      document.getElementById('input-pejabat-waka-nip').value = appState.pejabat.wakaKurikulumNIP;
+      document.getElementById('input-pejabat-kota').value = appState.pejabat.kotaPenetapan;
+      document.getElementById('input-pejabat-tanggal').value = appState.pejabat.tanggalDokumen;
+
+      syncSchoolProfile();
+    }
+
+    function filterModul(sec) {
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.classList.remove('bg-slate-900', 'text-white', 'font-semibold');
+        btn.classList.add('bg-slate-100', 'text-slate-700');
+      });
+
+      const activeBtn = document.getElementById('btn-filter-' + sec);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-slate-900', 'text-white', 'font-semibold');
+        activeBtn.classList.remove('bg-slate-100', 'text-slate-700');
+      }
+
+      const s1 = document.getElementById('section-modul-1');
+      const s2 = document.getElementById('section-modul-2');
+      const s3 = document.getElementById('section-modul-3');
+
+      if (sec === 'all') {
+        s1.style.display = 'block';
+        s2.style.display = 'block';
+        s3.style.display = 'block';
+      } else if (sec === '1') {
+        s1.style.display = 'block';
+        s2.style.display = 'none';
+        s3.style.display = 'none';
+      } else if (sec === '2') {
+        s1.style.display = 'none';
+        s2.style.display = 'block';
+        s3.style.display = 'none';
+      } else if (sec === '3') {
+        s1.style.display = 'none';
+        s2.style.display = 'none';
+        s3.style.display = 'block';
+      }
+    }
+
+    function jumpToModul(id) {
+      filterModul('all');
+      const el = document.getElementById('modul-' + id);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function resetData() {
+      if (confirm('Kembalikan data ke contoh default SMP Nusantara?')) {
+        appState = JSON.parse(JSON.stringify(defaultData));
+        initFormInputs();
+        syncWaliKelasToTeachers();
+        renderRombel();
+        renderTeachers();
+        renderKurikulum();
+        renderJadwal();
+        renderMonitoring();
+      }
+    }
+
+    function downloadJsonBackup() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+      const dlAnchorElem = document.createElement('a');
+      dlAnchorElem.setAttribute("href", dataStr);
+      dlAnchorElem.setAttribute("download", `wakakur_config_${appState.sekolah.nama.replace(/\s+/g, '_')}.json`);
+      dlAnchorElem.click();
+    }
+
+    function exportTeacherExcel() {
+      let csvContent = "data:text/csv;charset=utf-8,";
+      csvContent += "No,Nama Guru,NIP,Mata Pelajaran,Jam VII,Jam VIII,Jam IX,Tugas Tambahan,Total JP\n";
+      appState.guruList.forEach((g, idx) => {
+        csvContent += `${idx + 1},"${g.nama}","${g.nip}","${g.mapel}",${g.jamVII},${g.jamVIII},${g.jamIX},"${g.tugasTambahan}",${calculateTotalJP(g)}\n`;
+      });
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `Data_Guru_${appState.sekolah.nama.replace(/\s+/g, '_')}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // =========================================================================
+    // EXPORT MICROSOFT WORD (.DOCX) - MODULAR BUILDER
+    // =========================================================================
+    async function exportDocx() {
+      if (typeof docx === 'undefined') {
+        alert('Library docx sedang dimuat, silakan coba 2 detik lagi.');
+        return;
+      }
+
+      const btnText = document.getElementById('btn-export-text');
+      if (btnText) btnText.textContent = 'Menyusun...';
+
+      try {
+        const { Document, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, PageBreak, Packer } = docx;
+
+        const tableBorder = {
+          top: { style: "single", size: 4, color: "000000" },
+          bottom: { style: "single", size: 4, color: "000000" },
+          left: { style: "single", size: 4, color: "000000" },
+          right: { style: "single", size: 4, color: "000000" },
+          insideHorizontal: { style: "single", size: 4, color: "CCCCCC" },
+          insideVertical: { style: "single", size: 4, color: "CCCCCC" },
+        };
+
+        const teacherRows = [
+          new TableRow({
+            tableHeader: true,
+            children: [
+              new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "No", bold: true, size: 20 })], alignment: AlignmentType.CENTER })], shading: { fill: "F2F2F2" } }),
+              new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Nama Guru & NIP", bold: true, size: 20 })] })], shading: { fill: "F2F2F2" } }),
+              new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Mata Pelajaran", bold: true, size: 20 })] })], shading: { fill: "F2F2F2" } }),
+              new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "VII", bold: true, size: 20 })], alignment: AlignmentType.CENTER })], shading: { fill: "F2F2F2" } }),
+              new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "VIII", bold: true, size: 20 })], alignment: AlignmentType.CENTER })], shading: { fill: "F2F2F2" } }),
+              new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "IX", bold: true, size: 20 })], alignment: AlignmentType.CENTER })], shading: { fill: "F2F2F2" } }),
+              new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Tugas Tambahan", bold: true, size: 20 })] })], shading: { fill: "F2F2F2" } }),
+              new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Total", bold: true, size: 20 })], alignment: AlignmentType.CENTER })], shading: { fill: "F2F2F2" } }),
+            ]
+          })
+        ];
+
+        appState.guruList.forEach((g, idx) => {
+          teacherRows.push(
+            new TableRow({
+              children: [
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: String(idx + 1), size: 19 })], alignment: AlignmentType.CENTER })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: g.nama, bold: true, size: 19 })] }), new Paragraph({ children: [new TextRun({ text: "NIP. " + g.nip, size: 16, color: "555555" })] })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: g.mapel, size: 19 })] })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: String(g.jamVII), size: 19 })], alignment: AlignmentType.CENTER })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: String(g.jamVIII), size: 19 })], alignment: AlignmentType.CENTER })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: String(g.jamIX), size: 19 })], alignment: AlignmentType.CENTER })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: g.tugasTambahan, size: 19 })] })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: String(calculateTotalJP(g)) + " JP", bold: true, size: 19 })], alignment: AlignmentType.CENTER })] }),
+              ]
+            })
+          );
+        });
+
+        const curRows = [
+          new TableRow({
+            tableHeader: true,
+            children: [
+              new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "No", bold: true, size: 20 })], alignment: AlignmentType.CENTER })], shading: { fill: "F2F2F2" } }),
+              new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Mata Pelajaran", bold: true, size: 20 })] })], shading: { fill: "F2F2F2" } }),
+              new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Intra", bold: true, size: 20 })], alignment: AlignmentType.CENTER })], shading: { fill: "F2F2F2" } }),
+              new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "P5", bold: true, size: 20 })], alignment: AlignmentType.CENTER })], shading: { fill: "F2F2F2" } }),
+              new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "Total", bold: true, size: 20 })], alignment: AlignmentType.CENTER })], shading: { fill: "F2F2F2" } }),
+              new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: "KKTP", bold: true, size: 20 })], alignment: AlignmentType.CENTER })], shading: { fill: "F2F2F2" } }),
+            ]
+          })
+        ];
+
+        appState.strukturKurikulum.forEach((item, idx) => {
+          curRows.push(
+            new TableRow({
+              children: [
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: String(idx + 1), size: 19 })], alignment: AlignmentType.CENTER })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: item.mapel, size: 19 })] })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: String(item.intra) + " JP", size: 19 })], alignment: AlignmentType.CENTER })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: String(item.koku) + " JP", size: 19 })], alignment: AlignmentType.CENTER })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: String((item.intra || 0) + (item.koku || 0)) + " JP", bold: true, size: 19 })], alignment: AlignmentType.CENTER })] }),
+                new TableCell({ children: [new Paragraph({ children: [new TextRun({ text: String(item.kktp || 75), bold: true, size: 19 })], alignment: AlignmentType.CENTER })] }),
+              ]
+            })
+          );
+        });
+
+        const doc = new Document({
+          sections: [{
+            properties: {
+              page: {
+                margin: { top: 1700, right: 1700, bottom: 1700, left: 2260 }
+              }
+            },
+            children: [
+              new Paragraph({
+                children: [
+                  new TextRun({ text: "PAKET PERANGKAT KERJA WAKIL KEPALA SEKOLAH BIDANG KURIKULUM", bold: true, size: 26 }),
+                ],
+                alignment: AlignmentType.CENTER
+              }),
+              new Paragraph({
+                children: [
+                  new TextRun({ text: appState.sekolah.nama.toUpperCase(), bold: true, size: 24, color: "111827" }),
+                ],
+                alignment: AlignmentType.CENTER
+              }),
+              new Paragraph({
+                children: [
+                  new TextRun({ text: "TAHUN PELAJARAN " + appState.sekolah.tahunPelajaran + " (SEMESTER " + appState.sekolah.semesterAktif + ")", bold: true, size: 22, color: "374151" }),
+                ],
+                alignment: AlignmentType.CENTER,
+                spacing: { after: 300 }
+              }),
+
+              new Paragraph({
+                children: [
+                  new TextRun({ text: "IDENTITAS SATUAN PENDIDIKAN", bold: true, size: 22 })
+                ],
+                spacing: { before: 200, after: 100 }
+              }),
+              new Paragraph({ children: [new TextRun({ text: "• Nama Sekolah: " + appState.sekolah.nama, size: 20 })] }),
+              new Paragraph({ children: [new TextRun({ text: "• Jenjang & Fase: " + appState.sekolah.jenjang + " / " + appState.sekolah.fase, size: 20 })] }),
+              new Paragraph({ children: [new TextRun({ text: "• Kurikulum & Pendekatan: " + appState.sekolah.kurikulumPendekatan, size: 20 })] }),
+              new Paragraph({ children: [new TextRun({ text: "• Kepala Sekolah: " + appState.pejabat.kepalaSekolahNama + " (NIP. " + appState.pejabat.kepalaSekolahNIP + ")", size: 20 })] }),
+              new Paragraph({ children: [new TextRun({ text: "• Waka Kurikulum: " + appState.pejabat.wakaKurikulumNama + " (NIP. " + appState.pejabat.wakaKurikulumNIP + ")", size: 20 })], spacing: { after: 300 } }),
+
+              new Paragraph({
+                children: [
+                  new TextRun({ text: "BAGIAN 1: PROGRAM KERJA, PERENCANAAN AKADEMIK & STRUKTUR KURIKULUM", bold: true, size: 22 })
+                ],
+                spacing: { before: 200, after: 150 }
+              }),
+              new Paragraph({
+                children: [
+                  new TextRun({
+                    text: "Penyelenggaraan pendidikan di " + appState.sekolah.nama + " pada Tahun Pelajaran " + appState.sekolah.tahunPelajaran + " berfokus pada penguatan mutu proses pembelajaran melalui implementasi Kurikulum Merdeka " + appState.sekolah.fase + " yang diintegrasikan secara holistik dengan pendekatan Deep Learning (Mindful Learning, Meaningful Learning, dan Joyful Learning).",
+                    size: 20
+                  })
+                ],
+                spacing: { after: 200 }
+              }),
+
+              new Paragraph({
+                children: [new TextRun({ text: "Analisis Minggu Efektif Pembelajaran (MEP):", bold: true, size: 20 })]
+              }),
+              new Paragraph({
+                children: [new TextRun({ text: "1. Semester I : 26 Minggu - 6 Minggu Non-Efektif = 20 Minggu Efektif (780 JP Tatap Muka)", size: 19 })]
+              }),
+              new Paragraph({
+                children: [new TextRun({ text: "2. Semester II: 26 Minggu - 9 Minggu Non-Efektif = 17 Minggu Efektif (663 JP Tatap Muka)", size: 19 })],
+                spacing: { after: 250 }
+              }),
+
+              new Paragraph({
+                children: [new TextRun({ text: "Matriks Pembagian Tugas Mengajar Guru & Wali Kelas (Lampiran SK Kepala Sekolah):", bold: true, size: 20 })],
+                spacing: { after: 100 }
+              }),
+              new Table({
+                rows: teacherRows,
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                borders: tableBorder
+              }),
+
+              new Paragraph({
+                children: [new TextRun({ text: "Struktur Kurikulum, KKTP & Alokasi Beban Jam:", bold: true, size: 20 })],
+                spacing: { before: 300, after: 100 }
+              }),
+              new Table({
+                rows: curRows,
+                width: { size: 100, type: WidthType.PERCENTAGE },
+                borders: tableBorder
+              }),
+
+              new Paragraph({
+                children: [new PageBreak()]
+              }),
+
+              new Paragraph({
+                children: [
+                  new TextRun({ text: "Ditetapkan di : " + appState.pejabat.kotaPenetapan, size: 20 }),
+                ],
+                alignment: AlignmentType.RIGHT
+              }),
+              new Paragraph({
+                children: [
+                  new TextRun({ text: "Pada Tanggal  : " + appState.pejabat.tanggalDokumen, size: 20 }),
+                ],
+                alignment: AlignmentType.RIGHT,
+                spacing: { after: 400 }
+              }),
+
+              new Table({
+                rows: [
+                  new TableRow({
+                    children: [
+                      new TableCell({
+                        children: [
+                          new Paragraph({ children: [new TextRun({ text: "Mengetahui,", size: 20 })], alignment: AlignmentType.CENTER }),
+                          new Paragraph({ children: [new TextRun({ text: "Kepala " + appState.sekolah.nama, bold: true, size: 20 })], alignment: AlignmentType.CENTER }),
+                          new Paragraph({ children: [new TextRun({ text: "\n\n\n\n", size: 20 })] }),
+                          new Paragraph({ children: [new TextRun({ text: appState.pejabat.kepalaSekolahNama, bold: true, underline: {}, size: 20 })], alignment: AlignmentType.CENTER }),
+                          new Paragraph({ children: [new TextRun({ text: "NIP. " + appState.pejabat.kepalaSekolahNIP, size: 18 })], alignment: AlignmentType.CENTER }),
+                        ],
+                        borders: { top: { style: "none" }, bottom: { style: "none" }, left: { style: "none" }, right: { style: "none" } }
+                      }),
+                      new TableCell({
+                        children: [
+                          new Paragraph({ children: [new TextRun({ text: "Penyusun,", size: 20 })], alignment: AlignmentType.CENTER }),
+                          new Paragraph({ children: [new TextRun({ text: "Wakil Kepala Sekolah Bidang Kurikulum", bold: true, size: 20 })], alignment: AlignmentType.CENTER }),
+                          new Paragraph({ children: [new TextRun({ text: "\n\n\n\n", size: 20 })] }),
+                          new Paragraph({ children: [new TextRun({ text: appState.pejabat.wakaKurikulumNama, bold: true, underline: {}, size: 20 })], alignment: AlignmentType.CENTER }),
+                          new Paragraph({ children: [new TextRun({ text: "NIP. " + appState.pejabat.wakaKurikulumNIP, size: 18 })], alignment: AlignmentType.CENTER }),
+                        ],
+                        borders: { top: { style: "none" }, bottom: { style: "none" }, left: { style: "none" }, right: { style: "none" } }
+                      })
+                    ]
+                  })
+                ],
+                width: { size: 100, type: WidthType.PERCENTAGE }
+              })
+            ]
+          }]
+        });
+
+        Packer.toBlob(doc).then(blob => {
+          saveAs(blob, `PAKET_KURIKULUM_${appState.sekolah.nama.replace(/\s+/g, '_')}_${appState.sekolah.tahunPelajaran.replace(/\//g, '-')}.docx`);
+          if (btnText) btnText.textContent = 'Download .DOCX';
+        }).catch(err => {
+          console.error(err);
+          alert('Gagal membuat file Word: ' + err.message);
+          if (btnText) btnText.textContent = 'Download .DOCX';
+        });
+
+      } catch (e) {
+        console.error(e);
+        alert('Error generating docx: ' + e.message);
+        if (btnText) btnText.textContent = 'Download .DOCX';
+      }
+    }
+
+    // =========================================================================
+    // INITIALIZATION ON DOM READY
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      // Populate Quick Jump Dropdown
+      const jumpSelect = document.getElementById('jump-select');
+      if (jumpSelect) {
+        jumpSelect.innerHTML = '';
+        moduleCatalog.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = m.id + '. ' + m.title;
+          jumpSelect.appendChild(opt);
+        });
+      }
+
+      initFormInputs();
+      syncWaliKelasToTeachers();
+      renderRombel();
+      renderTeachers();
+      renderKurikulum();
+      renderJadwal();
+      renderMonitoring();
+      setTab('dashboard');
+    });
+  </script>
+</body>
+</html>

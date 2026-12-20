@@ -1,0 +1,21 @@
+{
+  "name": "wakakur",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "dev": "serve . -l 3000",
+    "build": "echo 'Build complete'",
+    "start": "serve . -l 3000"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "dependencies": {
+    "docx": "^9.15.0",
+    "file-saver": "^2.0.5"
+  },
+  "devDependencies": {
+    "serve": "^14.2.6"
+  }
+}
